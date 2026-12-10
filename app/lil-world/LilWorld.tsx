@@ -1,12 +1,10 @@
 "use client";
 
-import { onValue, ref, set, update } from "firebase/database";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { getDb } from "./firebase";
 import {
   CORE_PEOPLE,
   DAYS,
-  EVENT_PATH,
+  NOTE_MAX,
   SLOTS,
   cleanName,
   colourFor,
@@ -41,7 +39,11 @@ function storeName(name: string) {
   window.dispatchEvent(new Event(NAME_EVENT));
 }
 
-type Connection = "connecting" | "live" | "offline" | "unconfigured" | "error";
+type Connection = "connecting" | "live" | "offline" | "unconfigured";
+type ServerState = { version: number; availability: Availability; notes: Notes };
+
+const API = "/api/lil-world";
+const POLL_MS = 3000;
 
 function Chip({ name, maybe, small, colour }: { name: string; maybe?: boolean; small?: boolean; colour?: string }) {
   return (
@@ -80,48 +82,92 @@ export default function LilWorld() {
   const [copied, setCopied] = useState(false);
   const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    const db = getDb();
-    if (!db) {
-      queueMicrotask(() => setConnection("unconfigured"));
-      return;
-    }
-    const offData = onValue(
-      ref(db, EVENT_PATH),
-      (snap) => {
-        const val = snap.val() ?? {};
-        setAvailability(val.availability ?? {});
-        setNotes(val.notes ?? {});
-      },
-      (err) => {
-        setConnection("error");
-        setSaveError(err.message);
-      },
-    );
-    const offConn = onValue(ref(db, ".info/connected"), (snap) => {
-      setConnection((prev) => (prev === "error" ? prev : snap.val() ? "live" : "offline"));
-    });
-    return () => {
-      offData();
-      offConn();
-    };
+  // Sync model: every write goes to /api/lil-world one at a time (so taps land in
+  // order) and returns the full saved state. Open pages poll every few seconds;
+  // a poll costs one database read when nothing has changed.
+  const version = useRef(-1);
+  const epoch = useRef(0); // bumped on every local change
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const queued = useRef(0);
+
+  const apply = useCallback((state: ServerState) => {
+    version.current = state.version;
+    setAvailability(state.availability);
+    setNotes(state.notes);
   }, []);
 
-  const track = useCallback((p: Promise<void>) => {
-    setPending((n) => n + 1);
-    setLastSaved(false);
-    p.then(
-      () => {
-        setSaveError("");
-        setLastSaved(true);
-      },
-      (err: Error) => setSaveError(`Couldn't save: ${err.message}`),
-    ).finally(() => setPending((n) => n - 1));
-  }, []);
+  const poll = useCallback(async () => {
+    const started = epoch.current;
+    try {
+      const res = await fetch(`${API}?since=${version.current}`, { cache: "no-store" });
+      if (res.status === 503) return setConnection("unconfigured");
+      if (!res.ok) throw new Error(String(res.status));
+      const data = (await res.json()) as ServerState | { unchanged: true };
+      setConnection("live");
+      // Skip results that a newer local change has already overtaken.
+      if ("unchanged" in data || queued.current > 0 || epoch.current !== started) return;
+      apply(data);
+    } catch {
+      setConnection("offline");
+    }
+  }, [apply]);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const start = () => {
+      clearInterval(timer);
+      if (document.visibilityState !== "visible") return;
+      void poll();
+      timer = setInterval(() => void poll(), POLL_MS);
+    };
+    start();
+    document.addEventListener("visibilitychange", start);
+    window.addEventListener("online", start);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", start);
+      window.removeEventListener("online", start);
+    };
+  }, [poll]);
+
+  const send = useCallback(
+    (body: Record<string, unknown>) => {
+      epoch.current += 1;
+      queued.current += 1;
+      setPending((n) => n + 1);
+      setLastSaved(false);
+      queue.current = queue.current.then(async () => {
+        try {
+          const res = await fetch(API, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+          if (res.status === 503) {
+            setConnection("unconfigured");
+            return;
+          }
+          if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? String(res.status));
+          const state = (await res.json()) as ServerState;
+          setSaveError("");
+          setLastSaved(true);
+          setConnection("live");
+          if (queued.current === 1) apply(state);
+        } catch (err) {
+          setSaveError(`Couldn't save, try again: ${(err as Error).message}`);
+          version.current = -1; // resync with what is really saved
+        } finally {
+          queued.current -= 1;
+          setPending((n) => n - 1);
+        }
+      });
+    },
+    [apply],
+  );
 
   const writeSlots = useCallback(
     (person: string, dayKey: string, changes: Partial<Record<Slot, Mark | null>>) => {
-      // Update the screen straight away; Firebase confirms (or the listener corrects) after.
+      // Update the screen straight away; the server's reply confirms it.
       setAvailability((prev) => {
         const day = { ...(prev[person]?.[dayKey] ?? {}) };
         for (const [slot, mark] of Object.entries(changes) as [Slot, Mark | null][]) {
@@ -130,27 +176,23 @@ export default function LilWorld() {
         }
         return { ...prev, [person]: { ...(prev[person] ?? {}), [dayKey]: day } };
       });
-      const db = getDb();
-      if (!db) return;
-      track(update(ref(db, `${EVENT_PATH}/availability/${person}/${dayKey}`), changes));
+      send({ action: "slots", person, date: dayKey, changes });
     },
-    [track],
+    [send],
   );
 
   const saveNote = useCallback(
     (person: string, text: string) => {
-      const value = text.slice(0, 200);
+      const value = text.slice(0, NOTE_MAX);
       setNotes((prev) => {
         const next = { ...prev };
         if (value.trim()) next[person] = value;
         else delete next[person];
         return next;
       });
-      const db = getDb();
-      if (!db) return;
-      track(set(ref(db, `${EVENT_PATH}/notes/${person}`), value.trim() ? value : null));
+      send({ action: "note", person, text: value });
     },
-    [track],
+    [send],
   );
 
   const members = useMemo(() => {
@@ -205,8 +247,7 @@ export default function LilWorld() {
       delete next[name];
       return next;
     });
-    const db = getDb();
-    if (db) track(set(ref(db, `${EVENT_PATH}/availability/${name}`), null));
+    send({ action: "clear", person: name });
   }
 
   async function copyLink() {
@@ -221,11 +262,10 @@ export default function LilWorld() {
   }
 
   const status = (() => {
-    if (connection === "unconfigured") return { tone: "warn", text: "Not connected: changes stay on this phone" };
-    if (connection === "error") return { tone: "warn", text: "Can't reach the shared list" };
+    if (connection === "unconfigured") return { tone: "warn", text: "Database not set up yet: taps are not saved" };
     if (saveError) return { tone: "warn", text: saveError };
     if (connection === "connecting") return { tone: "muted", text: "Connecting…" };
-    if (connection === "offline") return { tone: "warn", text: "Offline: will sync when back online" };
+    if (connection === "offline") return { tone: "warn", text: "Can't reach the shared list, retrying…" };
     if (pending > 0) return { tone: "muted", text: "Saving…" };
     if (lastSaved) return { tone: "ok", text: "Saved · live for everyone" };
     return { tone: "ok", text: "Live · updates for everyone" };
@@ -385,7 +425,7 @@ export default function LilWorld() {
                 value={noteValue}
                 onChange={(e) => onNoteChange(e.target.value)}
                 onBlur={onNoteBlur}
-                maxLength={200}
+                maxLength={NOTE_MAX}
                 rows={2}
                 placeholder="e.g. Away 20–23 Dec, can do late dinners"
               />

@@ -34,9 +34,9 @@ export function colourFor(name: string): string {
   return EXTRA_COLOURS[hash % EXTRA_COLOURS.length];
 }
 
-/** Firebase keys cannot contain . # $ [ ] / so strip them, and keep names short. */
+/** "|" separates parts of a storage key, so strip it (and control characters); keep names short. */
 export function cleanName(raw: string): string {
-  const cleaned = raw.replace(/[.#$[\]/\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, 24);
+  const cleaned = raw.replace(/[|\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, 24);
   if (!cleaned) return "";
   const core = CORE_PEOPLE.find((p) => p.toLowerCase() === cleaned.toLowerCase());
   return core ?? cleaned;
@@ -72,6 +72,10 @@ export const DAYS: Day[] = Array.from({ length: 21 }, (_, i) => {
     weekend: dow === 0 || dow === 6,
   };
 });
+
+export const DAY_KEYS = new Set(DAYS.map((d) => d.key));
+export const SLOT_IDS = new Set<string>(SLOTS.map((s) => s.id));
+export const NOTE_MAX = 200;
 
 export function nextMark(current: Mark | undefined): Mark | null {
   if (!current) return "free";
