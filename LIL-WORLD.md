@@ -14,8 +14,13 @@ open sees the change within a few seconds, without refreshing.
 - Storage is **Upstash Redis** (free tier), connected to the Vercel project.
   The browser never sees the database key. All reads and writes go through
   `/api/lil-world`, which only accepts valid names, dates (11–31 Dec 2026),
-  slots (morning, afternoon, evening) and values (free, maybe), and notes of
-  up to 200 characters.
+  hours (9am–10pm) and values (free, maybe, not free), and notes of up to
+  200 characters.
+- People can mark a whole day ("All day free" or "Not free"), a time of day
+  (Morning 9am–12pm, Afternoon 12–5pm, Evening 5–10pm), or exact hours
+  between 9am and 10pm. Everything is stored per hour, so the best-days
+  ranking finds the exact window when the most people overlap.
+- "Not free" is saved as an answer, so it is different from not replying.
 - Each tap sends one small request. Taps from one phone are sent in order, so
   quick double taps end up in the right state.
 - Open pages check for changes every 3 seconds, and only while the tab is
@@ -24,7 +29,8 @@ open sees the change within a few seconds, without refreshing.
 Data in Redis:
 
 ```
-lil-world-dec-2026:availability  hash  "{name}|{2026-12-DD}|{morning|afternoon|evening}" -> "free" | "maybe"
+lil-world-dec-2026:availability  hash  "{name}|{2026-12-DD}|{hour}" -> "free" | "maybe" | "no"
+                                 (hour 9 = 9am–10am … 21 = 9pm–10pm)
 lil-world-dec-2026:notes         hash  "{name}" -> note
 lil-world-dec-2026:version       number, bumped on every change
 ```
@@ -49,6 +55,14 @@ lil-world-dec-2026:version       number, bumped on every change
 If you would rather create the database at https://upstash.com directly, add
 its `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` to the Vercel
 project's environment variables instead. The page accepts either naming.
+
+## On phones
+
+The page has a bottom tab bar (My days, Best days, Day by day) and can be added
+to the home screen: in Safari tap Share → Add to Home Screen, or in Chrome
+tap ⋮ → Add to Home screen. It then opens full screen like an app. On a
+desktop or a wide tablet, your days sit on the left and the group view stays on
+the right.
 
 ## Keeping it running
 

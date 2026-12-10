@@ -1,4 +1,4 @@
-import { EVENT_ID, type Availability, type Mark, type Notes, type Slot } from "./schedule";
+import { EVENT_ID, type Availability, type Mark, type Notes } from "./schedule";
 
 /**
  * Storage in Upstash Redis over its REST API. Vercel's Upstash integration sets
@@ -6,7 +6,8 @@ import { EVENT_ID, type Availability, type Mark, type Notes, type Slot } from ".
  * UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN. Either works.
  *
  * Keys:
- *   lil-world-dec-2026:availability  hash  "{person}|{date}|{slot}" -> "free" | "maybe"
+ *   lil-world-dec-2026:availability  hash  "{person}|{date}|{hour}" -> "free" | "maybe" | "no"
+ *                                    (hour 9 = 9am–10am … 21 = 9pm–10pm)
  *   lil-world-dec-2026:notes         hash  "{person}" -> note
  *   lil-world-dec-2026:version       int   bumped on every change, so polls stay cheap
  */
@@ -52,9 +53,9 @@ function pairs(flat: unknown): [string, string][] {
 function toState(version: unknown, avail: unknown, notes: unknown): State {
   const availability: Availability = {};
   for (const [field, value] of pairs(avail)) {
-    const [person, date, slot] = field.split("|");
-    if (!person || !date || !slot) continue;
-    ((availability[person] ??= {})[date] ??= {})[slot as Slot] = value as Mark;
+    const [person, date, hour] = field.split("|");
+    if (!person || !date || !hour) continue;
+    ((availability[person] ??= {})[date] ??= {})[Number(hour)] = value as Mark;
   }
   return { version: Number(version) || 0, availability, notes: Object.fromEntries(pairs(notes)) };
 }
@@ -75,11 +76,11 @@ export async function readState(since?: number): Promise<State | { version: numb
   return toState(version, avail, notes);
 }
 
-export async function writeSlots(person: string, date: string, changes: Partial<Record<Slot, Mark | null>>) {
+export async function writeHours(person: string, date: string, changes: Record<number, Mark | null>) {
   const set: string[] = [];
   const del: string[] = [];
-  for (const [slot, mark] of Object.entries(changes)) {
-    const field = `${person}|${date}|${slot}`;
+  for (const [hour, mark] of Object.entries(changes)) {
+    const field = `${person}|${date}|${hour}`;
     if (mark) set.push(field, mark);
     else del.push(field);
   }

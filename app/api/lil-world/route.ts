@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { DAY_KEYS, NOTE_MAX, SLOT_IDS, cleanName, type Mark, type Slot } from "../../lil-world/schedule";
-import { NotConfiguredError, clearPerson, readState, writeNote, writeSlots } from "../../lil-world/store";
+import { DAY_KEYS, HOUR_SET, MARKS, NOTE_MAX, cleanName, type Mark } from "../../lil-world/schedule";
+import { NotConfiguredError, clearPerson, readState, writeHours, writeNote } from "../../lil-world/store";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +27,7 @@ export async function GET(request: Request) {
 }
 
 type Body =
-  | { action: "slots"; person: string; date: string; changes: Record<string, unknown> }
+  | { action: "hours"; person: string; date: string; changes: Record<string, unknown> }
   | { action: "note"; person: string; text: string }
   | { action: "clear"; person: string };
 
@@ -42,17 +42,17 @@ export async function POST(request: Request) {
   if (!person || person !== body.person) return bad("Invalid name");
 
   try {
-    if (body.action === "slots") {
+    if (body.action === "hours") {
       if (!DAY_KEYS.has(body.date)) return bad("Invalid date");
       const entries = Object.entries(body.changes ?? {});
       if (entries.length === 0) return bad("No changes");
-      const changes: Partial<Record<Slot, Mark | null>> = {};
-      for (const [slot, mark] of entries) {
-        if (!SLOT_IDS.has(slot)) return bad("Invalid slot");
-        if (mark !== "free" && mark !== "maybe" && mark !== null) return bad("Invalid value");
-        changes[slot as Slot] = mark;
+      const changes: Record<number, Mark | null> = {};
+      for (const [hour, mark] of entries) {
+        if (!/^\d{1,2}$/.test(hour) || !HOUR_SET.has(Number(hour))) return bad("Invalid hour");
+        if (mark !== null && !(typeof mark === "string" && MARKS.has(mark))) return bad("Invalid value");
+        changes[Number(hour)] = mark as Mark | null;
       }
-      return NextResponse.json(await writeSlots(person, body.date, changes), { headers: NO_STORE });
+      return NextResponse.json(await writeHours(person, body.date, changes), { headers: NO_STORE });
     }
     if (body.action === "note") {
       if (typeof body.text !== "string" || body.text.length > NOTE_MAX) return bad("Invalid note");

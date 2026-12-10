@@ -10,13 +10,27 @@ export const metadata: Metadata = {
   description,
   robots: { index: false, follow: false },
   alternates: { canonical: "/lil-world" },
-  openGraph: { type: "website", url: "/lil-world", title, description, siteName: "Lil World" },
+  manifest: "/lil-world/manifest.webmanifest",
+  icons: {
+    icon: [{ url: "/lil-world/icon-192.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/lil-world/apple-touch-icon.png", sizes: "180x180" }],
+  },
+  appleWebApp: { capable: true, title: "Lil World", statusBarStyle: "default" },
+  openGraph: {
+    type: "website",
+    url: "/lil-world",
+    title,
+    description,
+    siteName: "Lil World",
+    images: [{ url: "/lil-world/icon-512.png", width: 512, height: 512, alt: "Lil World" }],
+  },
   twitter: { card: "summary", title, description },
 };
 
 export const viewport: Viewport = {
   colorScheme: "light",
   themeColor: "#faf7f2",
+  viewportFit: "cover",
 };
 
 export default function Page() {
