@@ -73,3 +73,17 @@ test("removes starter assets and keeps accessibility safeguards", async () => {
 
   await assert.rejects(access(new URL("../app/_sites-preview", root)));
 });
+
+test("prerenders the Lil World availability page with correct weekdays", async () => {
+  const html = await readFile(
+    new URL("../.next/server/app/lil-world.html", import.meta.url),
+    "utf8",
+  );
+  assert.match(html, /<title>Lil World · When are you free\?<\/title>/);
+  assert.match(html, /noindex/);
+  assert.match(html, /Fri 11 Dec/);
+  assert.match(html, /Fri 25 Dec.*?Christmas Day/s);
+  assert.match(html, /Thu 31 Dec.*?New Year&#x27;s Eve/s);
+  assert.match(html, /Best days/);
+  assert.match(html, /Day by day/);
+});

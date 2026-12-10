@@ -1,0 +1,15 @@
+{
+  "name": "Lil World · When are you free?",
+  "short_name": "Lil World",
+  "description": "Tap the days you're free, 11–31 Dec 2026. Saves live for everyone.",
+  "start_url": "/lil-world",
+  "scope": "/lil-world",
+  "display": "standalone",
+  "background_color": "#faf7f2",
+  "theme_color": "#faf7f2",
+  "icons": [
+    { "src": "/lil-world/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/lil-world/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/lil-world/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
