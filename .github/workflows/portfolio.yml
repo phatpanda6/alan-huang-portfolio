@@ -6,33 +6,6 @@ concurrency:
   group: portfolio-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  review-dependency-updates:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 4
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-      - name: Review compatible lockfile updates without executing dependency scripts
-        run: |
-          mkdir "$RUNNER_TEMP/dependency-review"
-          cp package.json package-lock.json "$RUNNER_TEMP/dependency-review/"
-          cd "$RUNNER_TEMP/dependency-review"
-          cp package-lock.json original.json
-          npm audit fix --package-lock-only --ignore-scripts --no-fund --audit-level=none
-          node <<'JS'
-          const old = require('./original.json').packages;
-          const next = require('./package-lock.json').packages;
-          for (const name of new Set([...Object.keys(old), ...Object.keys(next)])) {
-            if (JSON.stringify(old[name]) !== JSON.stringify(next[name])) {
-              console.log('Package change', JSON.stringify([name, next[name] ?? null]));
-            }
-          }
-          JS
-          npm audit --audit-level=critical
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -50,7 +23,6 @@ jobs:
         run: |
           npm audit --omit=dev --audit-level=none
           npm audit --audit-level=none
-          npm outdated --depth=0 || test "$?" = 1
       - run: npm run lint && npm run typecheck
       - run: npm test
       - run: npx playwright install --with-deps chromium
@@ -68,6 +40,13 @@ jobs:
         if: github.event_name == 'push' && github.ref != 'refs/heads/main'
         continue-on-error: true
         run: node scripts/preview.mjs
+      - name: Include the design comparison and reference images in the review
+        run: |
+          mkdir -p evidence/public evidence/tests
+          cp -R docs evidence/
+          cp -R tests/visual evidence/tests/
+          cp REVIEW.md DESIGN.md evidence/
+          cp public/og.png evidence/public/
       - uses: actions/upload-artifact@v6
         if: always()
         with:

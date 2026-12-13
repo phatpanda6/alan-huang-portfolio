@@ -2,7 +2,7 @@
 
 A Next.js 16 portfolio built with React 19, TypeScript and Tailwind CSS 4. The interactive price tester, project index and case study work without JavaScript or a graphics context.
 
-[ContractLens demo](https://contractlens-iota.vercel.app/) · [Source](https://github.com/phatpanda6/contractlens) · [Benchmark](https://github.com/phatpanda6/contractlens/tree/main/docs/real-codebase-trial) · [Design decisions](DESIGN.md)
+[ContractLens demo](https://contractlens-iota.vercel.app/) · [Source](https://github.com/phatpanda6/contractlens) · [Benchmark](https://github.com/phatpanda6/contractlens/tree/main/docs/real-codebase-trial) · [Design decisions](DESIGN.md) · [Compare all five designs](REVIEW.md)
 
 ## Run and review
 

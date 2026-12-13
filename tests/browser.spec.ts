@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { links as portfolio } from "../app/work";
 import { mkdir, writeFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
 
 // Injected into the page from the pinned local package, never fetched at runtime.
 declare const axe: typeof import("axe-core");
@@ -312,5 +313,62 @@ test("all project notes open from the keyboard and keep their links visible", as
     for (const link of await note.locator("a").all()) await expect(link).toBeVisible();
     await page.keyboard.press("Space");
     await expect(note.locator("p").first()).toBeHidden();
+  }
+});
+
+// Put the production HTML, styles, fonts and images in one portable, script-free file.
+test("downloadable homepage works offline, including the price test and case study", async ({
+  browser, request, baseURL,
+}) => {
+  const response = await request.get("/");
+  expect(response.ok()).toBe(true);
+  const source = await response.text();
+  const resource = async (path: string) => {
+    const url = new URL(path, baseURL);
+    expect(url.origin).toBe(baseURL);
+    const asset = await request.get(url.href);
+    expect(asset.ok(), path).toBe(true);
+    return asset;
+  };
+  const asData = async (path: string) => {
+    const asset = await resource(path);
+    const type = asset.headers()["content-type"].split(";")[0];
+    return "data:" + type + ";base64," + (await asset.body()).toString("base64");
+  };
+  let css = "";
+  for (const [, path] of source.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)) {
+    css += (await (await resource(path.replaceAll("&amp;", "&"))).text()) + "\n";
+  }
+  expect(css).toContain("#price-mode");
+  for (const [match, path] of css.matchAll(/url\(["']?(\/[^)"']+)["']?\)/g)) {
+    css = css.replaceAll(match, "url(" + (await asData(path)) + ")");
+  }
+  let body = source.split("<body>")[1].split("</body>")[0].replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
+  for (const [, path] of body.matchAll(/<img\b[^>]*\bsrc="(\/[^"]+)"/g)) {
+    body = body.replaceAll('src="' + path + '"', 'src="' + (await asData(path)) + '"');
+  }
+  const file = "evidence/Alan-Huang-Portfolio.html";
+  const html = '<!doctype html><html lang="en-AU"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+    "<title>Alan Huang | Full-stack developer in Melbourne</title><style>" +
+    css + "</style></head><body>" + body + "</body></html>";
+  expect(html).not.toMatch(/<script\b|\/_next\/static\/|url\(["']?\//);
+  await mkdir("evidence", { recursive: true });
+  await writeFile(file, html);
+  const page = await browser.newPage({ javaScriptEnabled: false, offline: true, viewport: mobile });
+  try {
+    await ready(page, pathToFileURL(file).href);
+    await expect(heroLink(page)).toBeInViewport();
+    await checkMode(page, false);
+    await label(page).click();
+    await checkMode(page, true);
+    await page.getByRole("link", { name: /case study/i }).click();
+    await expect(page).toHaveURL(/#contractlens$/);
+    await expect(page.locator("img")).toHaveCount(2);
+    for (const img of await page.locator("img").all()) {
+      await expect(img).toHaveAttribute("src", /^data:image\/webp;base64,/);
+    }
+  } finally {
+    await page.close();
   }
 });
