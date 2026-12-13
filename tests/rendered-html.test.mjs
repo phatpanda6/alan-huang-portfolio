@@ -20,33 +20,61 @@ test("first paint explains the role and leads directly to ContractLens without s
 });
 
 test("all evidence, legacy anchors and project destinations survive static rendering", () => {
-  for (const text of ["Plain Claude", "Original plugin", "Revised plugin", "five fields", "createdAt",
-    "Relational Workspace", "PHP Announcements API", "Guided lab", "NBA Player Hub", "ticket-eval",
-    "six regression tests", "Myer", "Monash", "first paid software role"]) assert.ok(html.includes(text),text);
-  for (const id of ["top","menu","contact","main-content","about","contractlens","diner","diner-scene","open-source"])
-    assert.ok(html.includes('id="'+id+'"'),id);
-  for (const link of ["mailto:alan.huang5@gmail.com","https://www.linkedin.com/in/alan-h-943257244/",
-    "https://github.com/phatpanda6","https://github.com/phatpanda6/contractlens/tree/main/docs/real-codebase-trial",
-    "https://github.com/o8-run/o8/pull/3340","https://github.com/phatpanda6/php-announcements-api"])
-    assert.ok(html.includes('href="'+link+'"'),link);
+  for (const text of [
+    "Plain Claude",
+    "Original plugin",
+    "Revised plugin",
+    "five fields",
+    "createdAt",
+    "Relational Workspace",
+    "PHP Announcements API",
+    "Guided lab",
+    "NBA Player Hub",
+    "ticket-eval",
+    "six regression tests",
+    "Myer",
+    "Monash",
+    "first paid software role",
+  ])
+    assert.ok(html.includes(text), text);
+  for (const id of [
+    "top",
+    "menu",
+    "contact",
+    "main-content",
+    "about",
+    "contractlens",
+    "diner",
+    "diner-scene",
+    "open-source",
+  ])
+    assert.ok(html.includes('id="' + id + '"'), id);
+  for (const link of [
+    "mailto:alan.huang5@gmail.com",
+    "https://www.linkedin.com/in/alan-h-943257244/",
+    "https://github.com/phatpanda6",
+    "https://github.com/phatpanda6/contractlens/tree/main/docs/real-codebase-trial",
+    "https://github.com/o8-run/o8/pull/3340",
+    "https://github.com/phatpanda6/php-announcements-api",
+  ])
+    assert.ok(html.includes('href="' + link + '"'), link);
   assert.doesNotMatch(html, /href=""|href="#"|phatpanda6\/ticket-eval|hurttlocker/);
 });
 
 test("canonical and crawler cards use the public site and an actual 1200 by 630 image", async () => {
   const url = new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://alan-huang-portfolio.vercel.app").origin;
-  assert.ok(html.includes('rel="canonical" href="'+url+'/"'));
-  for (const tag of ["og:image","twitter:image"]) assert.ok(html.includes(tag+'" content="'+url+'/og.png"'),tag);
-  assert.match(html,/twitter:card" content="summary_large_image"/);
-  assert.match(html,/og:title" content="Alan Huang/);
-  const png=await readFile("public/og.png");
-  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200,630]);
+  const canonical = html.match(/rel="canonical" href="([^"]+)"/)?.[1];
+  assert.equal(new URL(canonical).href, url + "/");
+  for (const tag of ["og:image", "twitter:image"])
+    assert.ok(html.includes(tag + '" content="' + url + '/og.png"'), tag);
+  assert.match(html, /twitter:card" content="summary_large_image"/);
+  assert.match(html, /og:title" content="Alan Huang/);
+  const png = await readFile("public/og.png");
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
 });
 
 test("prerenders the Lil World availability page with correct weekdays", async () => {
-  const html = await readFile(
-    new URL("../.next/server/app/lil-world.html", import.meta.url),
-    "utf8",
-  );
+  const html = await readFile(new URL("../.next/server/app/lil-world.html", import.meta.url), "utf8");
   assert.match(html, /<title>Lil World · When are you free\?<\/title>/);
   assert.match(html, /noindex/);
   assert.match(html, /Fri 11 Dec/);

@@ -8,7 +8,11 @@ declare const axe: typeof import("axe-core");
 const mobile = { width: 390, height: 844 };
 const desktop = { width: 1440, height: 900 };
 const demo = "https://contractlens-iota.vercel.app/";
-const shortcuts = [ "https://github.com/phatpanda6", "https://www.linkedin.com/in/alan-h-943257244/", "mailto:alan.huang5@gmail.com"];
+const shortcuts = [
+  "https://github.com/phatpanda6",
+  "https://www.linkedin.com/in/alan-h-943257244/",
+  "mailto:alan.huang5@gmail.com",
+];
 const control = (page: Page) => page.locator("#price-mode");
 const label = (page: Page) => page.locator('label[for="price-mode"], label:has(#price-mode)').first();
 const heroLink = (page: Page) => page.getByRole("link", { name: /try contractlens/i }).first();
@@ -27,14 +31,22 @@ async function checkMode(page: Page, changed: boolean) {
 
 async function checkAnchor(page: Page, hash: string) {
   await expect(page).toHaveURL(new RegExp(hash + "$"));
-  await expect.poll(() => page.evaluate((id) => {
-    const target = document.querySelector(id)!.getBoundingClientRect();
-    const bottom = document.querySelector("header")!.getBoundingClientRect().bottom;
-    return target.top >= bottom - 1 && target.top < innerHeight;
-  }, hash), { message: hash + " should land below the header" }).toBe(true);
+  await expect
+    .poll(
+      () =>
+        page.evaluate((id) => {
+          const target = document.querySelector(id)!.getBoundingClientRect();
+          const bottom = document.querySelector("header")!.getBoundingClientRect().bottom;
+          return target.top >= bottom - 1 && target.top < innerHeight;
+        }, hash),
+      { message: hash + " should land below the header" },
+    )
+    .toBe(true);
 }
 
-test.beforeAll(async () => { await mkdir("evidence", { recursive: true }); });
+test.beforeAll(async () => {
+  await mkdir("evidence", { recursive: true });
+});
 
 for (const [size, viewport] of Object.entries({ desktop, mobile })) {
   test(size + " • both price states, accessibility and visual regressions", async ({ page }, info) => {
@@ -52,7 +64,10 @@ for (const [size, viewport] of Object.entries({ desktop, mobile })) {
       if (state === "pass") {
         await page.screenshot({ path: "evidence/after-full-" + size + ".png", fullPage: true });
       }
-      if (process.env.UPDATE_VISUALS === "1" || existsSync(info.snapshotPath(image, { kind: "screenshot" }))) {
+      if (
+        process.env.UPDATE_VISUALS === "1" ||
+        existsSync(info.snapshotPath(image, { kind: "screenshot" }))
+      ) {
         await expect.soft(page).toHaveScreenshot(image);
       }
       const tree = await page.locator("body").ariaSnapshot();
@@ -62,24 +77,30 @@ for (const [size, viewport] of Object.entries({ desktop, mobile })) {
       await expect(control(page)).toHaveAccessibleName(/\S/);
       const report = await page.evaluate(async () => {
         const { violations, passes, incomplete } = await axe.run();
-        return { violations, passed: passes.map(r => r.id), manual: incomplete.map(r => r.id) };
+        return { violations, passed: passes.map((r) => r.id), manual: incomplete.map((r) => r.id) };
       });
       await writeFile("evidence/axe-" + file + ".json", JSON.stringify(report, null, 2));
-      expect.soft(report.violations.map(v => [v.id, v.nodes.map(n => [n.target, n.failureSummary])])).toEqual([]);
+      expect
+        .soft(report.violations.map((v) => [v.id, v.nodes.map((n) => [n.target, n.failureSummary])]))
+        .toEqual([]);
     }
   });
 }
 
 test("320px to ultrawide • no sideways scroll and primary actions stay on screen", async ({ page }) => {
   await ready(page);
-  for (const width of [320, 360, 375, 390, 414, 480, 640, 767, 768, 820, 900, 1024, 1280, 1440, 1920, 2560, 3440]) {
+  for (const width of [
+    320, 360, 375, 390, 414, 480, 640, 767, 768, 820, 900, 1024, 1280, 1440, 1920, 2560, 3440,
+  ]) {
     await page.setViewportSize({ width, height: width === 320 ? 568 : width < 768 ? 740 : 800 });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect.soft(overflow, width + "px").toBeLessThanOrEqual(1);
     await expect(heroLink(page), width + "px").toBeInViewport({ ratio: 0.95 });
     for (const url of shortcuts) {
-      await expect(page.locator('header a[href="' + url + '"]').first(), width + "px · " + url)
-        .toBeInViewport({ ratio: 0.95 });
+      await expect(
+        page.locator('header a[href="' + url + '"]').first(),
+        width + "px · " + url,
+      ).toBeInViewport({ ratio: 0.95 });
     }
   }
 });
@@ -90,7 +111,7 @@ test("keyboard only • skip link, tab order, focus and Space", async ({ page })
   await expect(page.getByRole("link", { name: /skip to content/i })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/#main-content$/);
-  for (let i = 0; i < 12 && !(await control(page).evaluate(el => el.matches(":focus"))); i++) {
+  for (let i = 0; i < 12 && !(await control(page).evaluate((el) => el.matches(":focus"))); i++) {
     await page.keyboard.press("Tab");
     await expect(page.locator(":focus-visible")).toHaveCount(1);
   }
@@ -120,7 +141,10 @@ test("mobile • deep links, history and stable sticky shortcuts", async ({ page
   }
 });
 
-test("no JavaScript or WebGL • usable work, shortcuts, reserved résumé button, legacy anchors and native toggle", async ({ browser, baseURL }) => {
+test("no JavaScript or WebGL • usable work, shortcuts, reserved résumé button, legacy anchors and native toggle", async ({
+  browser,
+  baseURL,
+}) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: mobile });
   const page = await context.newPage();
   await page.goto("/");
@@ -129,7 +153,7 @@ test("no JavaScript or WebGL • usable work, shortcuts, reserved résumé butto
   for (const id of ["#diner", "#diner-scene", "#menu", "#contractlens", "#about", "#contact"]) {
     await expect(page.locator(id)).toHaveCount(1);
   }
-  const links = await page.locator("a").evaluateAll(nodes => nodes.map(a => a.getAttribute("href")));
+  const links = await page.locator("a").evaluateAll((nodes) => nodes.map((a) => a.getAttribute("href")));
   for (const href of new Set(links)) {
     expect(href).toMatch(/^(https:\/\/|mailto:|\/|#.)/);
     if (href?.startsWith("#")) await expect(page.locator(href)).toHaveCount(1);
@@ -143,7 +167,7 @@ test("no JavaScript or WebGL • usable work, shortcuts, reserved résumé butto
 
 test("WebGL unavailable • reduced motion and repeated toggles", async ({ page }) => {
   const errors: string[] = [];
-  page.on("pageerror", e => errors.push(e.message));
+  page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(() => {
     const get = HTMLCanvasElement.prototype.getContext;
     Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
@@ -158,7 +182,16 @@ test("WebGL unavailable • reduced motion and repeated toggles", async ({ page 
   await checkMode(page, true);
   await label(page).click();
   await checkMode(page, false);
-  expect(await page.evaluate(() => document.getAnimations().filter(a => a.playState === "running" && Number(a.effect?.getComputedTiming().activeDuration) > 50).length)).toBe(0);
+  expect(
+    await page.evaluate(
+      () =>
+        document
+          .getAnimations()
+          .filter(
+            (a) => a.playState === "running" && Number(a.effect?.getComputedTiming().activeDuration) > 50,
+          ).length,
+    ),
+  ).toBe(0);
   expect(errors).toEqual([]);
 });
 
@@ -167,7 +200,10 @@ test("slow 3G • core link is available as the page loads", async ({ page }) =>
   const session = await page.context().newCDPSession(page);
   await session.send("Network.enable");
   await session.send("Network.emulateNetworkConditions", {
-    offline: false, latency: 400, downloadThroughput: 50_000, uploadThroughput: 50_000,
+    offline: false,
+    latency: 400,
+    downloadThroughput: 50_000,
+    uploadThroughput: 50_000,
   });
   await page.goto("/", { waitUntil: "commit" });
   await expect(heroLink(page)).toBeInViewport({ timeout: 15_000 });
@@ -176,7 +212,9 @@ test("slow 3G • core link is available as the page loads", async ({ page }) =>
 
 test("record a desktop walkthrough", async ({ browser, baseURL }, info) => {
   const context = await browser.newContext({
-    baseURL, viewport: desktop, recordVideo: { dir: info.outputPath("video"), size: desktop },
+    baseURL,
+    viewport: desktop,
+    recordVideo: { dir: info.outputPath("video"), size: desktop },
   });
   const page = await context.newPage();
   const video = page.video()!;
@@ -195,4 +233,30 @@ test("record a desktop walkthrough", async ({ browser, baseURL }, info) => {
   await page.mouse.move(1000, 500, { steps: 70 });
   await context.close();
   await video.saveAs("evidence/walkthrough.webm");
+});
+
+test("two crawler requests receive the complete share card and artwork", async ({ playwright, baseURL }) => {
+  for (const [network, userAgent] of [
+    ["linkedin", "LinkedInBot/1.0"],
+    ["x", "Twitterbot/1.0"],
+  ]) {
+    const crawler = await playwright.request.newContext({ userAgent, baseURL });
+    const page = await crawler.get("/");
+    expect(page.ok()).toBe(true);
+    const head = (await page.text()).split("</head>")[0];
+    const key = network === "linkedin" ? "og" : "twitter";
+    const metadata = (field: string) =>
+      head.match(new RegExp(key + ":" + field + '" content="([^"]+)"'))?.[1];
+    expect(metadata("title")).toContain("Alan Huang");
+    expect(metadata("description")).toContain("ContractLens");
+    const image = new URL(metadata("image")!);
+    expect(image.protocol).toBe("https:");
+    expect(image.pathname).toBe("/og.png");
+    const art = await crawler.get(image.pathname);
+    expect(art.headers()["content-type"]).toContain("image/png");
+    const bytes = await art.body();
+    expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1200, 630]);
+    await writeFile("evidence/" + network + "-head.html", head + "</head>");
+    await crawler.dispose();
+  }
 });

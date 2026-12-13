@@ -9,10 +9,13 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "npm run build && node --test tests/rendered-html.test.mjs",
+    "test": "npm run build && node --test tests/rendered-html.test.mjs && node scripts/budget.mjs",
     "typecheck": "next typegen && tsc --noEmit --incremental false",
-    "lint": "eslint .",
-    "browser": "playwright test"
+    "lint": "eslint . && node scripts/tokens.mjs",
+    "browser": "playwright test",
+    "test:visual": "UPDATE_VISUALS=1 playwright test --grep \"visual regressions\"",
+    "test:mobile": "node scripts/mobile.mjs",
+    "artwork": "node scripts/artwork.mjs"
   },
   "dependencies": {
     "next": "16.4.6",
@@ -28,6 +31,8 @@
     "axe-core": "^4.11.4",
     "eslint": "9.39.4",
     "eslint-config-next": "16.4.6",
+    "postcss": "8.5.23",
+    "sharp": "0.35.5",
     "tailwindcss": "4.2.1",
     "typescript": "5.9.3"
   },
