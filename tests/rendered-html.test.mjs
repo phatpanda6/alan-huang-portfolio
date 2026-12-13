@@ -1,84 +1,79 @@
 import assert from "node:assert/strict";
-import { access, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const root = new URL("../", import.meta.url);
+const raw = await readFile(".next/server/app/index.html", "utf8");
+const html = raw.replace(/<script[\s\S]*?<\/script>/gi, "");
 
-async function render() {
-  return readFile(
-    new URL("../.next/server/app/index.html", import.meta.url),
-    "utf8",
-  );
-}
-
-test("prerenders Alan Huang's portfolio", async () => {
-  const html = await render();
-  assert.match(html, /<title>Alan Huang \| Full-Stack Developer<\/title>/i);
-  assert.match(html, /Software that<br\s*\/?><em>holds up\./);
-  assert.match(html, /ContractLens/);
-  assert.match(html, /PHP Announcements API/);
-  assert.match(html, /Relational Workspace/);
-  assert.match(html, /NBA Player Hub/);
-  assert.match(html, /mailto:alan\.huang5@gmail\.com/);
+test("first paint explains the role and leads directly to ContractLens without scripts", () => {
+  assert.match(html, /<html lang="en-AU"/);
+  assert.match(html, /<h1[^>]*>Alan Huang/);
+  assert.match(html, /Full-stack developer/);
+  assert.match(html, /Melbourne/);
+  assert.match(html, /Australian citizen with full work rights/);
+  assert.match(html, /href="https:\/\/contractlens-iota\.vercel\.app\/"[^>]*>Try ContractLens/);
+  assert.ok(html.indexOf("Try ContractLens") < html.indexOf('id="contractlens"'));
+  assert.match(html, /id="price-mode"/);
+  assert.match(html, /for="price-mode"/);
   assert.match(html, /Skip to content/);
-  assert.match(
-    html,
-    /rel="canonical" href="https:\/\/alan-huang-portfolio\.vercel\.app\/?"/,
-  );
-  assert.doesNotMatch(html, /codex-preview|Your site is taking shape/);
+  assert.doesNotMatch(html, /[—]|Stack House|165 (tests|automated)|codex-preview|Your site is taking shape/);
 });
 
-test("exposes project evidence without requiring the 3D scene", async () => {
-  const html = await render();
-  assert.match(html, /href="https:\/\/contractlens-iota\.vercel\.app\/"/);
-  assert.match(
-    html,
-    /href="https:\/\/github.com\/phatpanda6\/php-announcements-api"/,
-  );
-  assert.match(html, /id="menu"/);
-  assert.match(html, /id="about"/);
-  assert.match(html, /SQLite/);
-  assert.match(html, /Verified workflow/);
-  assert.match(html, /Validation and persistence/);
-  assert.match(html, /id="diner"/);
+test("all evidence, legacy anchors and project destinations survive static rendering", () => {
+  for (const text of [
+    "Plain Claude",
+    "Original plugin",
+    "Revised plugin",
+    "five fields",
+    "createdAt",
+    "Relational Workspace",
+    "PHP Announcements API",
+    "Guided lab",
+    "NBA Player Hub",
+    "ticket-eval",
+    "six regression tests",
+    "self-taught developer in Melbourne",
+    "first paid software role",
+  ])
+    assert.ok(html.includes(text), text);
+  for (const id of [
+    "top",
+    "menu",
+    "contact",
+    "main-content",
+    "about",
+    "contractlens",
+    "diner",
+    "diner-scene",
+    "open-source",
+  ])
+    assert.ok(html.includes('id="' + id + '"'), id);
+  for (const link of [
+    "mailto:alan.huang5@gmail.com",
+    "https://www.linkedin.com/in/alan-h-943257244/",
+    "https://github.com/phatpanda6",
+    "https://github.com/phatpanda6/contractlens/tree/main/docs/real-codebase-trial",
+    "https://github.com/o8-run/o8/pull/3340",
+    "https://github.com/phatpanda6/php-announcements-api",
+  ])
+    assert.ok(html.includes('href="' + link + '"'), link);
+  assert.doesNotMatch(html, /href=""|href="#"|phatpanda6\/ticket-eval|hurttlocker/);
 });
 
-test("removes starter assets and keeps accessibility safeguards", async () => {
-  const [page, component, css, layout, packageJson] = await Promise.all([
-    readFile(
-      new URL("../app/components/StackHouse.tsx", import.meta.url),
-      "utf8",
-    ),
-    readFile(
-      new URL("../app/components/DriftLens.tsx", import.meta.url),
-      "utf8",
-    ),
-    readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
-    readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../package.json", import.meta.url), "utf8"),
-  ]);
-
-  assert.match(page, /<main id="main-content">/);
-  assert.match(page, /aria-labelledby="menu-title"/);
-  assert.match(component, /type="range"/);
-  assert.match(component, /aria-valuetext/);
-  assert.match(css, /:focus-visible/);
-  assert.match(css, /prefers-reduced-motion:\s*reduce/);
-  assert.match(css, /\.case-heading-copy\s*>\s*\.button\s*{[^}]*margin:/s);
-  assert.match(css, /\.status-grid\s*{[^}]*scroll-margin-top:/s);
-  assert.match(css, /\.status-grid article\s*{[^}]*padding-bottom:\s*2rem/s);
-  assert.match(layout, /export const metadata/);
-  assert.match(layout, /\/og\.png/);
-  assert.doesNotMatch(packageJson, /react-loading-skeleton/);
-
-  await assert.rejects(access(new URL("../app/_sites-preview", root)));
+test("canonical and crawler cards use the public site and an actual 1200 by 630 image", async () => {
+  const url = new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://alan-huang-portfolio.vercel.app").origin;
+  const canonical = html.match(/rel="canonical" href="([^"]+)"/)?.[1];
+  assert.equal(new URL(canonical).href, url + "/");
+  for (const tag of ["og:image", "twitter:image"])
+    assert.ok(html.includes(tag + '" content="' + url + '/og.png"'), tag);
+  assert.match(html, /twitter:card" content="summary_large_image"/);
+  assert.match(html, /og:title" content="Alan Huang/);
+  const png = await readFile("public/og.png");
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
 });
 
 test("prerenders the Lil World availability page with correct weekdays", async () => {
-  const html = await readFile(
-    new URL("../.next/server/app/lil-world.html", import.meta.url),
-    "utf8",
-  );
+  const html = await readFile(new URL("../.next/server/app/lil-world.html", import.meta.url), "utf8");
   assert.match(html, /<title>Lil World · When are you free\?<\/title>/);
   assert.match(html, /noindex/);
   assert.match(html, /Fri 11 Dec/);

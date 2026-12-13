@@ -1,0 +1,326 @@
+.bench {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  padding-block: var(--s6);
+  container-type: inline-size;
+}
+.bench::before {
+  content: "";
+  position: absolute;
+  inset: var(--mesh-inset);
+  z-index: -1;
+  background: radial-gradient(circle, var(--grid) var(--line), transparent var(--line)) center/var(--dot-grid)
+    var(--dot-grid);
+  mask-image: radial-gradient(ellipse, black 30%, transparent 72%);
+  opacity: 0.6;
+}
+.meter {
+  width: min(85%, var(--panel));
+  container-type: inline-size;
+  position: relative;
+  border-radius: 6cqi;
+  transform: rotate(5deg);
+  isolation: isolate;
+  color: var(--ink);
+  background: linear-gradient(150deg, var(--light), var(--face) 68%, var(--silver));
+  border: var(--line) solid var(--rim);
+  box-shadow:
+    inset 0.3cqi 0.37cqi 0.45cqi var(--white),
+    inset -0.15cqi -0.35cqi 0.55cqi var(--rim),
+    0 0.45cqi 0 var(--silver),
+    0 1.2cqi 0 var(--case-depth),
+    0 1.34cqi 0 var(--shade),
+    0.25cqi 1.6cqi 1cqi rgb(var(--shadow) / 20%),
+    0.7cqi 3.8cqi 3.8cqi -1cqi rgb(var(--shadow) / 20%),
+    1cqi 8cqi 7cqi -2cqi rgb(var(--shadow) / 18%);
+}
+.meter::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0.12;
+  mix-blend-mode: multiply;
+  border-radius: inherit;
+  background: url(/grain.png);
+  background-size: 25%;
+}
+.faceplate,
+.controls,
+.screen-top,
+.digits,
+.keywell label {
+  display: flex;
+  align-items: center;
+}
+.faceplate {
+  font-size: 4.85cqi;
+  font-weight: 690;
+  letter-spacing: -0.055em;
+  line-height: 1;
+  height: 16.2cqi;
+  margin-inline: var(--face-offset);
+  gap: var(--face-gap);
+  text-shadow: 0 0.24cqi var(--white);
+}
+.faceplate svg {
+  width: 6.5cqi;
+}
+.faceplate span {
+  margin-left: auto;
+  margin-right: var(--status-gap);
+  font: 540 2.35cqi var(--mono);
+  letter-spacing: 0.07em;
+}
+.diode {
+  width: 2.4cqi;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 25%, var(--white), var(--good) 40%, var(--signal) 78%);
+  box-shadow:
+    0 0 0 0.45cqi var(--shade),
+    0 -0.51cqi 0.4cqi var(--inset),
+    0 0.75cqi 0.4cqi var(--white);
+}
+.bezel {
+  margin-inline: var(--frame-offset);
+  padding: var(--frame-padding);
+  border-radius: 3.6cqi;
+  background: linear-gradient(165deg, var(--charcoal), var(--hardware));
+  box-shadow:
+    0 0.4cqi 0.32cqi var(--white),
+    inset 0 0.22cqi 0.55cqi var(--inset),
+    0 -0.28cqi 0.3cqi var(--metal);
+}
+.screen {
+  margin: 0;
+  position: relative;
+  overflow: hidden;
+  padding: var(--display-padding);
+  border-radius: 1.35cqi;
+  color: var(--lcd-ink);
+  background: var(--lcd);
+  font: 570 3.35cqi/1.1 var(--mono);
+  letter-spacing: -0.025em;
+  box-shadow:
+    inset 0.1cqi 0.6cqi 1.3cqi rgb(var(--shadow) / 46%),
+    inset 0 0 5cqi rgb(var(--shadow) / 17%),
+    0 0 0 0.35cqi var(--inset),
+    0 0.6cqi 0.4cqi var(--shade);
+  transition: background-color var(--quick);
+}
+.screen::after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(transparent 0 0.46cqi, rgb(var(--shadow) / 8%) 0.46cqi 0.68cqi),
+    linear-gradient(130deg, var(--screen-flare) 34%, transparent 34.3%);
+  mix-blend-mode: overlay;
+}
+.screen-top {
+  justify-content: space-between;
+}
+.screen-top b {
+  color: var(--lcd);
+  background: var(--lcd-ink);
+  font-size: 3cqi;
+  letter-spacing: 0.015em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  padding: var(--status-padding);
+  border-radius: 0.6cqi;
+}
+.digits {
+  justify-content: space-between;
+  height: 20cqi;
+  line-height: 1;
+  font-size: 16cqi;
+  font-weight: 590;
+  letter-spacing: -0.085em;
+}
+.digits > span {
+  margin-left: var(--digit-offset);
+}
+.digits .bad {
+  font-size: 13.3cqi;
+}
+.panda {
+  width: 17cqi;
+  margin-right: var(--panda-offset);
+  filter: drop-shadow(0.25cqi 0.4cqi 0 rgb(var(--shadow) / 15%));
+  transform-origin: bottom;
+}
+.readout {
+  font-size: 3.35cqi;
+  border-top: 0.32cqi dashed;
+  padding-top: var(--input-gap);
+}
+.controls {
+  justify-content: space-between;
+  margin-inline: var(--controls-offset);
+  height: 24cqi;
+}
+.vents {
+  width: 31cqi;
+  height: 10cqi;
+  background: radial-gradient(circle, var(--inset) 22%, var(--shade) 32%, transparent 37%) center/3.45cqi
+    3.45cqi;
+  filter: drop-shadow(0 0.32cqi 0.18cqi var(--white));
+}
+.keywell {
+  width: 44.3cqi;
+  height: 13.8cqi;
+  background: var(--inset);
+  border-radius: 2.6cqi;
+  padding: var(--key-rim);
+  box-shadow:
+    0 0.45cqi 0.4cqi var(--white),
+    0 -0.25cqi 0.4cqi var(--metal);
+}
+.keywell label {
+  font-weight: 660;
+  font-size: 3.65cqi;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  color: var(--charcoal);
+  background: linear-gradient(170deg, var(--key-highlight) -18%, var(--accent) 67%);
+  height: 11.3cqi;
+  border-radius: 2cqi;
+  justify-content: center;
+  user-select: none;
+  gap: var(--input-gap);
+  transform: translateY(-0.95cqi);
+  box-shadow:
+    inset 0.1cqi 0.33cqi 0.4cqi var(--key-glint),
+    inset 0 -0.25cqi 0.25cqi var(--key-base),
+    0 1.1cqi 0 var(--key-base),
+    0 1.7cqi 0 var(--key-shadow),
+    0.1cqi 1.3cqi 1.4cqi rgb(var(--shadow) / 40%);
+  transition:
+    transform var(--quick) var(--reveal),
+    box-shadow var(--quick),
+    filter var(--quick);
+}
+.keywell svg {
+  width: 4.8cqi;
+}
+.keywell label:hover {
+  filter: brightness(1.07);
+}
+.keywell label:active {
+  transform: translateY(0.8cqi);
+  box-shadow: inset 0 0.15cqi 0.43cqi var(--key-base);
+}
+.screw {
+  position: absolute;
+  bottom: 3.8cqi;
+  width: 2.45cqi;
+  height: 2.45cqi;
+  border-radius: 50%;
+  background:
+    linear-gradient(45deg, transparent 41%, var(--shade) 42% 54%, transparent 55%),
+    linear-gradient(120deg, var(--silver), var(--rim));
+  box-shadow:
+    inset 0 0.2cqi 0.25cqi var(--shade),
+    0 0.2cqi 0.13cqi var(--white);
+}
+.screw.left {
+  left: 3.8cqi;
+}
+.screw.right {
+  right: 3.8cqi;
+  transform: rotate(68deg);
+}
+.meter .bad,
+#price-mode:checked ~ * .ok {
+  display: none;
+}
+#price-mode:checked ~ * .bad {
+  display: inline;
+}
+#price-mode:checked ~ .bezel {
+  --lcd: var(--lcd-warn);
+  --lcd-ink: var(--lcd-warn-ink);
+}
+#price-mode:checked ~ .faceplate .diode {
+  --good: var(--accent);
+  --signal: var(--key-base);
+}
+#price-mode:checked ~ * .panda {
+  animation: react var(--slow) var(--reveal);
+}
+#price-mode:focus-visible ~ .controls label {
+  outline: var(--outline) solid var(--focus);
+  outline-offset: var(--s2);
+}
+@keyframes react {
+  30% {
+    transform: scale(0.94, 1.1) rotate(-5deg);
+  }
+  70% {
+    transform: scale(1.05, 0.95) rotate(3deg);
+  }
+}
+.scribble {
+  position: absolute;
+  bottom: var(--note-offset);
+  right: 24%;
+  width: var(--note-size);
+  color: var(--ink);
+  transform: rotate(-6deg);
+  pointer-events: none;
+}
+@media (max-width: 55rem) {
+  .bench {
+    padding-bottom: var(--s9);
+    margin-bottom: var(--s11);
+  }
+  .meter {
+    width: 92%;
+  }
+  .scribble {
+    bottom: calc(var(--note-offset) + var(--s5));
+  }
+}
+.bench:has(:checked) .scribble,
+.bench:not(:has(:checked)) .explain {
+  display: none;
+}
+.explain {
+  position: absolute;
+  top: 105%;
+  width: min(95%, var(--remark-width));
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--sub);
+  text-wrap: balance;
+}
+.explain strong {
+  color: var(--ink);
+  font-weight: 630;
+}
+@media (max-width: 55rem) {
+  .explain {
+    top: 100%;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .meter:has(label:hover) .panda {
+    transform: translateY(-4%) rotate(-4deg);
+    transition: transform var(--quick);
+  }
+}
+@media (forced-colors: active) {
+  .keywell label,
+  .screen {
+    border: var(--line) solid ButtonText;
+  }
+  #price-mode:focus-visible ~ .controls label {
+    outline-color: Highlight;
+  }
+}

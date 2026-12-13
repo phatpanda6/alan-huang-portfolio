@@ -1,58 +1,39 @@
-# Alan Huang — Portfolio
+# Alan Huang | Melbourne
 
-A developer portfolio centred on selected work, with ContractLens as the
-featured case study and a playable 3D diner as an optional way to explore.
+A Next.js 16 portfolio built with React 19, TypeScript and Tailwind CSS 4. The interactive price tester, project index and case study work without JavaScript or a graphics context.
 
-The project menu exposes the work, engineering decisions, code and demos
-without requiring WebGL. The ContractLens example demonstrates how a field type
-change affects an API contract check.
+[ContractLens demo](https://contractlens-iota.vercel.app/) · [Source](https://github.com/phatpanda6/contractlens) · [Benchmark](https://github.com/phatpanda6/contractlens/tree/main/docs/real-codebase-trial) · [Design decisions](DESIGN.md) · [Compare all five designs](REVIEW.md)
 
-## Live site
+## Run and review
 
-[alan-huang-portfolio.vercel.app](https://alan-huang-portfolio.vercel.app/)
+Use Node 24.
 
-## Featured work
-
-- [ContractLens](https://github.com/phatpanda6/contractlens)
-- [Relational Workspace live demo](https://airtable-clone-chi-nine.vercel.app/)
-- [PHP Announcements API](https://github.com/phatpanda6/php-announcements-api)
-- [NBA Player Hub](https://github.com/phatpanda6/NBA-Player-Hub)
-
-## Design and implementation
-
-- React 19 and TypeScript
-- Next.js 16 App Router
-- Tailwind CSS 4 plus custom responsive CSS
-- Semantic HTML with visible focus states and reduced-motion support
-- On-demand React Three Fiber scene with keyboard and touch controls
-- Shared colour tokens for the site and the diner
-- Deployment-aware Open Graph metadata for Vercel
-
-The 3D scene loads when requested. The regular project menu is always available.
-
-The app is structured as a native Next.js deployment with no platform-specific
-runtime adapter.
-
-## Local development
-
-Requires Node.js 24.
-
-~~~bash
-npm install
+~~~sh
+npm ci
 npm run dev
 ~~~
 
-## Verification
+For the release suite, stop the dev server first.
 
-~~~bash
-npm run build
+~~~sh
 npm run lint
 npm run typecheck
 npm test
+npx playwright install --with-deps chromium
+npm run browser
 ~~~
 
-## Contact
+The browser tests start a production server on 3401. For the separate performance checks, run a production server on 3402.
 
-- [GitHub](https://github.com/phatpanda6)
-- [LinkedIn](https://www.linkedin.com/in/alan-h-943257244/)
-- [Email](mailto:alan.huang5@gmail.com)
+~~~sh
+npm start -- -H 127.0.0.1 -p 3402
+~~~
+
+In another terminal run `npm run test:mobile` for three runs and `node scripts/links.mjs` for external link status. Run `npm run artwork` to capture an updated sharing image from the same server. Review both desktop and mobile screenshots before using `npm run test:visual` on Ubuntu 24.04 to replace reference images. CI collects reports, page screenshots, accessible names, crawler metadata and a walkthrough in the portfolio-proof artifact.
+
+## Editing
+
+- Update the project index and external links in app/work.ts. The disabled résumé button can be enabled by setting links.resume to the public PDF path.
+- Set NEXT_PUBLIC_SITE_URL for a different canonical site. The default is the current production domain so preview deployments never become canonical.
+- Site-wide type, spacing and colour values are in app/tokens.css. Inspect DESIGN.md for the visual direction and evidence behind the copy.
+- The unrelated availability app at /lil-world keeps its own [setup](LIL-WORLD.md). Portfolio checks do not submit data to it.

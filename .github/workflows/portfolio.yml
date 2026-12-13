@@ -1,0 +1,54 @@
+name: Portfolio checks
+on: [push, pull_request]
+permissions:
+  contents: read
+concurrency:
+  group: portfolio-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Report runtime and full dependency health
+        continue-on-error: true
+        run: |
+          npm audit --omit=dev --audit-level=none
+          npm audit --audit-level=none
+      - run: npm run lint && npm run typecheck
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - name: Keyboard, screenshots, accessibility, fallback and social cards
+        run: npm run browser
+        id: browser
+      - name: Mobile performance budgets and external link status
+        if: success() || failure() && steps.browser.outcome == 'failure'
+        run: |
+          npm start -- -H 127.0.0.1 -p 3402 > "$RUNNER_TEMP/next.log" 2>&1 &
+          for i in {1..30}; do curl --silent --fail 127.0.0.1:3402 -o /dev/null && break || sleep 1; done
+          npm run test:mobile
+          node scripts/links.mjs
+      - name: Check the branch preview when Vercel publishes a public URL
+        if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+        continue-on-error: true
+        run: node scripts/preview.mjs
+      - name: Include the design comparison and reference images in the review
+        run: |
+          mkdir -p evidence/public evidence/tests
+          cp -R docs evidence/
+          cp -R tests/visual evidence/tests/
+          cp REVIEW.md DESIGN.md evidence/
+          cp public/og.png evidence/public/
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: portfolio-proof
+          path: evidence
