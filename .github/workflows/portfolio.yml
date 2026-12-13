@@ -18,6 +18,12 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Report runtime and full dependency health
+        continue-on-error: true
+        run: |
+          npm audit --omit=dev --audit-level=none
+          npm audit --audit-level=none
+          npm outdated --depth=0 || test "$?" = 1
       - run: npm run lint && npm run typecheck
       - run: npm test
       - run: npx playwright install --with-deps chromium
@@ -31,6 +37,10 @@ jobs:
           for i in {1..30}; do curl --silent --fail 127.0.0.1:3402 -o /dev/null && break || sleep 1; done
           npm run test:mobile
           node scripts/links.mjs
+      - name: Check the branch preview when Vercel publishes a public URL
+        if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+        continue-on-error: true
+        run: node scripts/preview.mjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:
