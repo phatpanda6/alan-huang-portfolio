@@ -1,0 +1,50 @@
+name: Portfolio checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint && npm run typecheck
+      - run: npm test
+      - name: Record baseline on phone and desktop
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.62.1 axe-core@4.11.4
+          npx playwright install chromium
+          npm start > "$RUNNER_TEMP/next.log" 2>&1 &
+          mkdir -p evidence
+          for i in {1..30}; do curl -fsS localhost:3000 -o /dev/null && break || sleep 1; done
+          node --input-type=module <<'CAPTURE'
+          import { chromium } from "playwright";
+          import { writeFile } from "node:fs/promises";
+          const browser = await chromium.launch();
+          for (const [name,width,height] of [['desktop',1440,900],['mobile',390,844]]) {
+            const page = await browser.newPage({viewport: {width,height}});
+            await page.goto('http://localhost:3000', {waitUntil:'networkidle'});
+            await page.screenshot({path:'evidence/before-'+name+'.png'});
+            await page.screenshot({path:'evidence/before-full-'+name+'.png',fullPage:true});
+            await page.addScriptTag({path:'node_modules/axe-core/axe.min.js'});
+            const summary=await page.evaluate(async()=>({hero:document.querySelector('h1').innerText,
+              demo:document.querySelector('a[href*="contractlens-iota"]')?.getBoundingClientRect().y,
+              issues:(await window.axe.run()).violations.map(v=>v.id)}));
+            console.log(name, summary);
+            await writeFile('evidence/before-'+name+'.json', JSON.stringify(summary));
+          }
+          await browser.close();
+          CAPTURE
+          npx --yes lighthouse@12.8.2 http://localhost:3000 --quiet --chrome-flags="--headless --no-sandbox" --output=json --output=html --output-path=./evidence/before
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portfolio-review
+          path: evidence
