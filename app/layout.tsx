@@ -1,82 +1,31 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import { palette } from "./theme";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://alan-huang-portfolio.vercel.app";
+const title = "Alan Huang | Full-stack developer in Melbourne";
+const description = "I built ContractLens to catch breaking API changes. See what Claude found when I put my plugin to the test.";
+const image = {
+  url: "/og.png", width: 1200, height: 630,
+  alt: "Alan Huang, full-stack developer in Melbourne. Try the ContractLens price test.",
+};
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: "Alan Huang | Full-Stack Developer",
-  description:
-    "Step inside Alan’s Stack House. Explore Alan Huang’s work across interfaces, APIs and databases, from ContractLens to PHP and SQLite.",
-  keywords: [
-    "Alan Huang",
-    "full-stack developer",
-    "TypeScript",
-    "React",
-    "Next.js",
-    "Node.js",
-    "PostgreSQL",
-    "ContractLens",
-    "Melbourne",
-    "Sydney",
-  ],
-  authors: [{ name: "Alan Huang" }],
-  creator: "Alan Huang",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://alan-huang-portfolio.vercel.app"),
+  title, description, authors: [{ name: "Alan Huang" }],
   alternates: { canonical: "/" },
-  openGraph: {
-    type: "website",
-    url: "/",
-    title: "Alan Huang | Full-Stack Developer",
-    description:
-      "Full-stack developer in Melbourne. Builder of ContractLens, an API change checker backed by 165 automated tests and CI.",
-    siteName: "Alan Huang",
-    images: [
-      {
-        url: "/og.png",
-        width: 1200,
-        height: 630,
-        alt: "Alan Huang, full-stack developer. Software that holds up, with a ContractLens check flagging a breaking API change.",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Alan Huang | Full-Stack Developer",
-    description:
-      "Full-stack developer in Melbourne. Builder of ContractLens, an API change checker backed by 165 automated tests and CI.",
-    images: ["/og.png"],
-  },
-  icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
-  },
+  openGraph: { type: "website", siteName: "Alan Huang", locale: "en_AU", url: "/", title, description, images: [image] },
+  twitter: { card: "summary_large_image", title, description, images: [image] },
+  icons: { icon: "/favicon.svg" },
 };
 
-export const viewport: Viewport = {
-  colorScheme: "light",
-  themeColor: palette.paper,
-};
+export const viewport: Viewport = { colorScheme: "light" };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={geistSans.variable + " " + geistMono.variable}>
+    <html lang="en-AU">
+      <head>
+        <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/mono.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+      </head>
       <body>{children}</body>
     </html>
   );

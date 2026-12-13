@@ -1,0 +1,198 @@
+import { expect, test, type Page } from "@playwright/test";
+import { existsSync } from "node:fs";
+import { mkdir, writeFile } from "node:fs/promises";
+
+// Injected into the page from the pinned local package, never fetched at runtime.
+declare const axe: typeof import("axe-core");
+
+const mobile = { width: 390, height: 844 };
+const desktop = { width: 1440, height: 900 };
+const demo = "https://contractlens-iota.vercel.app/";
+const shortcuts = [ "https://github.com/phatpanda6", "https://www.linkedin.com/in/alan-h-943257244/", "mailto:alan.huang5@gmail.com"];
+const control = (page: Page) => page.locator("#price-mode");
+const label = (page: Page) => page.locator('label[for="price-mode"], label:has(#price-mode)').first();
+const heroLink = (page: Page) => page.getByRole("link", { name: /try contractlens/i }).first();
+
+async function ready(page: Page, path = "/") {
+  await page.goto(path);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+}
+
+async function checkMode(page: Page, changed: boolean) {
+  await expect(control(page)).toBeChecked({ checked: changed });
+  const text = await page.locator("main").innerText();
+  expect(text).toMatch(changed ? /\bfail\b/i : /\bpass\b/i);
+  expect(text.replace(/\s+/g, "")).toContain(changed ? '"89.99"' : "89.99");
+}
+
+async function checkAnchor(page: Page, hash: string) {
+  await expect(page).toHaveURL(new RegExp(hash + "$"));
+  await expect.poll(() => page.evaluate((id) => {
+    const target = document.querySelector(id)!.getBoundingClientRect();
+    const bottom = document.querySelector("header")!.getBoundingClientRect().bottom;
+    return target.top >= bottom - 1 && target.top < innerHeight;
+  }, hash), { message: hash + " should land below the header" }).toBe(true);
+}
+
+test.beforeAll(async () => { await mkdir("evidence", { recursive: true }); });
+
+for (const [size, viewport] of Object.entries({ desktop, mobile })) {
+  test(size + " • both price states, accessibility and visual regressions", async ({ page }, info) => {
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await ready(page);
+    await page.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
+    for (const state of ["pass", "fail"]) {
+      if (state === "fail") await label(page).click();
+      await checkMode(page, state === "fail");
+      await page.mouse.move(1, 1);
+      const file = size + "-" + state;
+      const image = file + ".png";
+      await page.screenshot({ path: "evidence/after-" + size + (state === "pass" ? "" : "-fail") + ".png" });
+      if (state === "pass") {
+        await page.screenshot({ path: "evidence/after-full-" + size + ".png", fullPage: true });
+      }
+      if (process.env.UPDATE_VISUALS === "1" || existsSync(info.snapshotPath(image, { kind: "screenshot" }))) {
+        await expect.soft(page).toHaveScreenshot(image);
+      }
+      const tree = await page.locator("body").ariaSnapshot();
+      await writeFile("evidence/" + file + ".yml", tree);
+      expect(tree).toContain("Alan Huang");
+      expect(tree).toMatch(/Try ContractLens/i);
+      await expect(control(page)).toHaveAccessibleName(/\S/);
+      const report = await page.evaluate(async () => {
+        const { violations, passes, incomplete } = await axe.run();
+        return { violations, passed: passes.map(r => r.id), manual: incomplete.map(r => r.id) };
+      });
+      await writeFile("evidence/axe-" + file + ".json", JSON.stringify(report, null, 2));
+      expect.soft(report.violations.map(v => [v.id, v.nodes.map(n => [n.target, n.failureSummary])])).toEqual([]);
+    }
+  });
+}
+
+test("320px to ultrawide • no sideways scroll and primary actions stay on screen", async ({ page }) => {
+  await ready(page);
+  for (const width of [320, 360, 375, 390, 414, 480, 640, 767, 768, 820, 900, 1024, 1280, 1440, 1920, 2560, 3440]) {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : width < 768 ? 740 : 800 });
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect.soft(overflow, width + "px").toBeLessThanOrEqual(1);
+    await expect(heroLink(page), width + "px").toBeInViewport({ ratio: 0.95 });
+    for (const url of shortcuts) {
+      await expect(page.locator('header a[href="' + url + '"]').first(), width + "px · " + url)
+        .toBeInViewport({ ratio: 0.95 });
+    }
+  }
+});
+
+test("keyboard only • skip link, tab order, focus and Space", async ({ page }) => {
+  await ready(page);
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: /skip to content/i })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#main-content$/);
+  for (let i = 0; i < 12 && !(await control(page).evaluate(el => el.matches(":focus"))); i++) {
+    await page.keyboard.press("Tab");
+    await expect(page.locator(":focus-visible")).toHaveCount(1);
+  }
+  await expect(control(page)).toBeFocused();
+  await page.keyboard.press("Space");
+  await checkMode(page, true);
+  await page.keyboard.press("Space");
+  await checkMode(page, false);
+});
+
+test("mobile • deep links, history and stable sticky shortcuts", async ({ page }) => {
+  await page.setViewportSize(mobile);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await ready(page);
+  await page.locator('a[href="#contractlens"]').first().click();
+  await checkAnchor(page, "#contractlens");
+  await page.locator('header a[href="#about"]').first().click();
+  await checkAnchor(page, "#about");
+  await page.goBack();
+  await checkAnchor(page, "#contractlens");
+  for (const hash of ["#menu", "#open-source", "#contact"]) {
+    await page.goto("/" + hash);
+    await checkAnchor(page, hash);
+  }
+  for (const href of shortcuts) {
+    await expect(page.locator('header a[href="' + href + '"]').first()).toBeInViewport();
+  }
+});
+
+test("no JavaScript or WebGL • usable work, shortcuts, reserved résumé button, legacy anchors and native toggle", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: mobile });
+  const page = await context.newPage();
+  await page.goto("/");
+  await expect(heroLink(page)).toHaveAttribute("href", demo);
+  await expect(page.locator('a[href="https://github.com/o8-run/o8/pull/3340"]').first()).toBeVisible();
+  for (const id of ["#diner", "#diner-scene", "#menu", "#contractlens", "#about", "#contact"]) {
+    await expect(page.locator(id)).toHaveCount(1);
+  }
+  const links = await page.locator("a").evaluateAll(nodes => nodes.map(a => a.getAttribute("href")));
+  for (const href of new Set(links)) {
+    expect(href).toMatch(/^(https:\/\/|mailto:|\/|#.)/);
+    if (href?.startsWith("#")) await expect(page.locator(href)).toHaveCount(1);
+  }
+  await expect(page.getByRole("button", { name: /résumé/i })).toBeDisabled();
+  await expect(page.locator('a[href$=".pdf"]')).toHaveCount(0);
+  await label(page).click();
+  await checkMode(page, true);
+  await context.close();
+});
+
+test("WebGL unavailable • reduced motion and repeated toggles", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", e => errors.push(e.message));
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+      value(this: HTMLCanvasElement, type: string, ...args: unknown[]) {
+        return /webgl/i.test(type) ? null : Reflect.apply(get, this, [type, ...args]);
+      },
+    });
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await ready(page);
+  await label(page).click({ clickCount: 11 });
+  await checkMode(page, true);
+  await label(page).click();
+  await checkMode(page, false);
+  expect(await page.evaluate(() => document.getAnimations().filter(a => a.playState === "running" && Number(a.effect?.getComputedTiming().activeDuration) > 50).length)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test("slow 3G • core link is available as the page loads", async ({ page }) => {
+  await page.setViewportSize(mobile);
+  const session = await page.context().newCDPSession(page);
+  await session.send("Network.enable");
+  await session.send("Network.emulateNetworkConditions", {
+    offline: false, latency: 400, downloadThroughput: 50_000, uploadThroughput: 50_000,
+  });
+  await page.goto("/", { waitUntil: "commit" });
+  await expect(heroLink(page)).toBeInViewport({ timeout: 15_000 });
+  await expect(heroLink(page)).toHaveAttribute("href", demo);
+});
+
+test("record a desktop walkthrough", async ({ browser, baseURL }, info) => {
+  const context = await browser.newContext({
+    baseURL, viewport: desktop, recordVideo: { dir: info.outputPath("video"), size: desktop },
+  });
+  const page = await context.newPage();
+  const video = page.video()!;
+  await ready(page);
+  const point = await label(page).boundingBox();
+  if (!point) throw Error("Missing price control");
+  await page.mouse.move(point.x + point.width / 2, point.y + point.height / 2, { steps: 50 });
+  await label(page).click();
+  await checkMode(page, true);
+  const link = page.locator('a[href="#contractlens"]').first();
+  const target = await link.boundingBox();
+  if (!target) throw Error("Missing case study link");
+  await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 75 });
+  await link.click();
+  await checkAnchor(page, "#contractlens");
+  await page.mouse.move(1000, 500, { steps: 70 });
+  await context.close();
+  await video.saveAs("evidence/walkthrough.webm");
+});

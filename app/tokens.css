@@ -1,0 +1,108 @@
+@font-face{font-family:Geist;font-weight:100 900;src:url(/fonts/geist.woff2) format("woff2");font-display:swap}
+@font-face{font-family:GeistMono;font-weight:100 900;src:url(/fonts/mono.woff2) format("woff2");font-display:swap}
+
+:root {
+  --font-geist-sans: Geist, Arial, sans-serif;
+  --mono: GeistMono, ui-monospace, monospace;
+  --paper: #f8f8f5;
+  --ink: #1b1c1a;
+  --sub: #515350;
+  --quiet: #61635e;
+  --rule: #d4d5cd;
+  --accent: #ff581c;
+  --link: #ac3303;
+  --signal: #17864c;
+  --focus: #1647d5;
+  --white: #fff;
+  --alt: #ecece6;
+  --grid: #a0a199;
+  --lcd: #c6d6a5;
+  --lcd-ink: #202c1c;
+  --lcd-warn: #ffb49a;
+  --lcd-warn-ink: #3c1c10;
+  --silver: #d9d8d1;
+  --rim: #b5b5ae;
+  --hardware: #363735;
+  --metal: #aba99f;
+  --shade: #706e65;
+  --key-base: #bd3509;
+  --key-highlight: #ff884e;
+  --key-shadow: #9b2804;
+  --charcoal: #151612;
+  --off: #e9e8e2;
+  --inset: #100f0e;
+  --face: #e5e4de;
+  --light: #f3f2ef;
+  --good: #66bd44;
+  --case-depth: #aaa9a2;
+  --shadow: 38 34 25;
+  --line: 1px;
+  --s1: .25rem;
+  --s2: .5rem;
+  --s3: .75rem;
+  --s4: 1rem;
+  --s5: 1.25rem;
+  --s6: 1.5rem;
+  --s7: 1.75rem;
+  --s8: 2rem;
+  --s9: 2.5rem;
+  --s10: 3rem;
+  --s11: 3.5rem;
+  --s12: 4rem;
+  --s14: 5rem;
+  --round: 100vmax;
+  --text-xs: .75rem;
+  --text-sm: .89rem;
+  --text: 1rem;
+  --lead: clamp(1.15rem,1.48vw,1.37rem);
+  --subtitle: clamp(1.5rem,2.1vw,2rem);
+  --title: clamp(2.1rem,4.35vw,4.2rem);
+  --name: clamp(3.25rem,7.2vw,7.35rem);
+  --outer: clamp(1.25rem,6.8vw,8.75rem);
+  --max: 78rem;
+  --header: 5.5rem;
+  --section: clamp(3rem,7vw,7.5rem);
+  --reveal: cubic-bezier(.22,.72,.22,1);
+  --quick: 160ms;
+  --slow: 360ms;
+  --dot-grid: 1.18rem;
+  --unit: 1cqi;
+  --panel: 29.5rem;
+  --top-gap: clamp(5.5rem,9.45vw,10.5rem);
+  --intro-bottom: clamp(6.75rem,10.4vw,10.75rem);
+  --note-size: 12.1rem;
+  --inner: min(40rem,100%);
+  --control-size: 2.6rem;
+  --short: 28rem;
+  --aside-width: 54%;
+  --chart-label: min(42%,10rem);
+  --section-side: min(42%,30rem);
+  --wide-space: clamp(2rem,5vw,5rem);
+  --display-email: clamp(1.31rem,6.25vw,6rem);
+  --note-offset: -4.6rem;
+  --letter-name: -.083em;
+  --letter-display: -.062em;
+  --letter-text: -.025em;
+  --letter-label: .055em;
+  --outline: 3px;
+  --lens: 2.55rem;
+  --fold: min(85vw,29rem);
+  --hero-mobile: clamp(3.15rem,14.7vw,5.8rem);
+  --card-shadow: 0 .2rem .3rem rgb(var(--shadow)/5%);
+  --margin: calc(var(--header) + var(--s3));
+  --row-gap: clamp(2rem,3.8vw,3.75rem);
+  --chip: .53rem;
+  --logo: 3.4rem;
+  --icon: 1.35rem;
+  --xsm: .65rem;
+  --quote-panel: 100%;
+}
+@media(max-width: 55rem) {
+  :root { --header:4.4rem; --outer:clamp(1.15rem,5.5vw,3rem);--name:var(--hero-mobile);--top-gap:var(--s10);--intro-bottom:var(--s11);--logo:2.75rem;--control-size:2.35rem;--text-sm:.86rem;--text-xs:.69rem }
+}
+@media(max-width: 33rem) {
+  :root { --header:4rem;--logo:2.25rem;--icon:1.1rem;--control-size:2.1rem;--lead:1.075rem;--text-sm:.8rem;--top-gap:var(--s9);--note-size:9.25rem;--note-offset:-3.7rem }
+}
+@media(max-width: 23rem) {
+  :root { --outer:var(--s3);--control-size:1.85rem;--text-sm:.74rem;--text-xs:.62rem;--logo:2rem;--top-gap:var(--s8);--hero-mobile:15vw;--lead:1rem }
+}

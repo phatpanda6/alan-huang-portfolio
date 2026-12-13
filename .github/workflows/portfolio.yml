@@ -1,11 +1,13 @@
-name: Compare portfolio concepts
+name: Test the interactive instrument
 on: push
 permissions:
   contents: read
 jobs:
   review:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 14
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -13,14 +15,21 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci && npx playwright install chromium
-      - name: Compare mobile and desktop against the same test setup
+      - run: npm run build
+      - name: Inspect the fifth design
         run: |
           mkdir -p evidence
-          cp concepts/*.html public/
-          python3 -m http.server 3000 --directory public > "$RUNNER_TEMP/concepts.log" 2>&1 &
-          node concepts/compare.mjs folio paper trace transit
+          npm start > "$RUNNER_TEMP/next.log" 2>&1 &
+          for i in {1..30}; do curl -fsS localhost:3000 -o /dev/null && break || sleep 1; done
+          node concepts/compare.mjs instrument
+      - name: Test both modes and the interaction paths
+        if: always()
+        run: UPDATE_VISUALS=1 npm run browser
+      - name: Static HTML checks
+        if: always()
+        run: node --test tests/rendered-html.test.mjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: design-comparison
+          name: instrument
           path: evidence
