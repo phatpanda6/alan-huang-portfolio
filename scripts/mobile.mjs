@@ -9,7 +9,7 @@ for (let i = 1; i <= 3; i++) {
     "npx",
     [
       "--yes",
-      "lighthouse@13",
+      "lighthouse@13.8.0",
       origin,
       "--quiet",
       "--chrome-flags=--headless --no-sandbox",

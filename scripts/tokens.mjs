@@ -25,6 +25,8 @@ for (const file of files) {
       issues.push(file + ":" + d.source.start.line + " use spacing tokens for " + d.prop + " " + d.value);
   });
 }
+const notes = (await read("AGENTS.md")).trimEnd().split("\n");
+if (notes.length > 20) issues.push("AGENTS.md exceeds 20 lines");
 if (issues.length) {
   console.error(issues.join("\n"));
   process.exitCode = 1;

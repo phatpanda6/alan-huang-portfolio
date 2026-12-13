@@ -145,6 +145,7 @@
 @media (max-width: 23rem) {
   :root {
     --outer: var(--s3);
+    --mesh-inset: -12% -3%;
     --control-size: 1.85rem;
     --text-sm: 0.74rem;
     --text-xs: 0.62rem;

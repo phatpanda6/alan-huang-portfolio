@@ -89,7 +89,7 @@ for (const [size, viewport] of Object.entries({ desktop, mobile })) {
 test("320px to ultrawide • no sideways scroll and primary actions stay on screen", async ({ page }) => {
   await ready(page);
   for (const width of [
-    320, 360, 375, 390, 414, 480, 640, 767, 768, 820, 900, 1024, 1280, 1440, 1920, 2560, 3440,
+    320, 360, 362, 365, 368, 375, 390, 414, 480, 640, 767, 768, 820, 900, 1024, 1280, 1440, 1920, 2560, 3440,
   ]) {
     await page.setViewportSize({ width, height: width === 320 ? 568 : width < 768 ? 740 : 800 });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -290,7 +290,7 @@ test("every CSS pixel from 320 through 3440 keeps the hero and header inside the
         const rect = el.getBoundingClientRect();
         return rect.left < -1 || rect.right > width + 1;
       });
-      if (overflow > 1 || clipped) result.push([width, overflow, clipped?.className]);
+      if (overflow > 0 || clipped) result.push([width, overflow, clipped?.className]);
     }
     viewport.remove();
     return result;
