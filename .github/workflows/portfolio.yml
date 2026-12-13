@@ -6,6 +6,33 @@ concurrency:
   group: portfolio-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  review-dependency-updates:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Review compatible lockfile updates without executing dependency scripts
+        run: |
+          mkdir "$RUNNER_TEMP/dependency-review"
+          cp package.json package-lock.json "$RUNNER_TEMP/dependency-review/"
+          cd "$RUNNER_TEMP/dependency-review"
+          cp package-lock.json original.json
+          npm audit fix --package-lock-only --ignore-scripts --no-fund --audit-level=none
+          node <<'JS'
+          const old = require('./original.json').packages;
+          const next = require('./package-lock.json').packages;
+          for (const name of new Set([...Object.keys(old), ...Object.keys(next)])) {
+            if (JSON.stringify(old[name]) !== JSON.stringify(next[name])) {
+              console.log('Package change', JSON.stringify([name, next[name] ?? null]));
+            }
+          }
+          JS
+          npm audit --audit-level=critical
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
