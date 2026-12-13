@@ -15,7 +15,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run lint && npm run typecheck
+      - run: npm run lint && npx next typegen && npm run typecheck
       - run: npm test
       - name: Record baseline on phone and desktop
         run: |
@@ -33,6 +33,10 @@ jobs:
             await page.goto('http://localhost:3000', {waitUntil:'networkidle'});
             await page.screenshot({path:'evidence/before-'+name+'.png'});
             await page.screenshot({path:'evidence/before-full-'+name+'.png',fullPage:true});
+            console.log('::group::Screenshot preview '+name);
+            const img=await page.screenshot({type:'jpeg',quality:67});
+            console.log('CAPTURED:'+name+':'+img.toString("base64")+':END');
+            console.log('::endgroup::');
             await page.addScriptTag({path:'node_modules/axe-core/axe.min.js'});
             const summary=await page.evaluate(async()=>({hero:document.querySelector('h1').innerText,
               demo:document.querySelector('a[href*="contractlens-iota"]')?.getBoundingClientRect().y,
@@ -42,8 +46,9 @@ jobs:
           }
           await browser.close();
           CAPTURE
-          npx --yes lighthouse@12.8.2 http://localhost:3000 --quiet --chrome-flags="--headless --no-sandbox" --output=json --output=html --output-path=./evidence/before
-      - uses: actions/upload-artifact@v4
+          npx --yes lighthouse@13 http://localhost:3000 --quiet --chrome-flags="--headless --no-sandbox" --output=json --output=html --output-path=./evidence/before
+          node -e 'const {audits:a,categories:c}=require("./evidence/before.report.json");console.log("Mobile",Object.values(c).map(v=>v.score),a["largest-contentful-paint"].numericValue,a["cumulative-layout-shift"].numericValue)'
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: portfolio-review
