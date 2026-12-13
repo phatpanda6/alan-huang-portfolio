@@ -261,11 +261,6 @@ export default function Home() {
                 I’m Alan, a self-taught developer in Melbourne. I’m looking for my first paid software role. I
                 like building full-stack tools and testing where AI helps.
               </p>
-              <p>
-                I studied software engineering and commerce at Monash from 2020 to 2022 and left before
-                completing either degree. I’ve worked in online fulfilment at Myer since October 2022. I build
-                my own projects outside work.
-              </p>
               <p>I’m an Australian citizen with full work rights.</p>
             </div>
           </div>

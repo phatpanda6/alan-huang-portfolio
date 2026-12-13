@@ -32,8 +32,7 @@ test("all evidence, legacy anchors and project destinations survive static rende
     "NBA Player Hub",
     "ticket-eval",
     "six regression tests",
-    "Myer",
-    "Monash",
+    "self-taught developer in Melbourne",
     "first paid software role",
   ])
     assert.ok(html.includes(text), text);
