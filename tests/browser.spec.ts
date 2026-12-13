@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { existsSync } from "node:fs";
+import { links as portfolio } from "../app/work";
 import { mkdir, writeFile } from "node:fs/promises";
 
 // Injected into the page from the pinned local package, never fetched at runtime.
@@ -49,32 +49,31 @@ test.beforeAll(async () => {
 });
 
 for (const [size, viewport] of Object.entries({ desktop, mobile })) {
-  test(size + " • both price states, accessibility and visual regressions", async ({ page }, info) => {
+  test(size + " • both price states, accessibility and visual regressions", async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await ready(page);
     await page.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
+    const before = await page.locator(".meter").boundingBox();
+    const target = await heroLink(page).boundingBox();
     for (const state of ["pass", "fail"]) {
       if (state === "fail") await label(page).click();
       await checkMode(page, state === "fail");
       await page.mouse.move(1, 1);
+      expect(await page.locator(".meter").boundingBox()).toEqual(before);
+      expect(await heroLink(page).boundingBox()).toEqual(target);
       const file = size + "-" + state;
       const image = file + ".png";
       await page.screenshot({ path: "evidence/after-" + size + (state === "pass" ? "" : "-fail") + ".png" });
       if (state === "pass") {
         await page.screenshot({ path: "evidence/after-full-" + size + ".png", fullPage: true });
       }
-      if (
-        process.env.UPDATE_VISUALS === "1" ||
-        existsSync(info.snapshotPath(image, { kind: "screenshot" }))
-      ) {
-        await expect.soft(page).toHaveScreenshot(image);
-      }
+      await expect.soft(page).toHaveScreenshot(image);
       const tree = await page.locator("body").ariaSnapshot();
       await writeFile("evidence/" + file + ".yml", tree);
       expect(tree).toContain("Alan Huang");
       expect(tree).toMatch(/Try ContractLens/i);
-      await expect(control(page)).toHaveAccessibleName(/\S/);
+      await expect(control(page)).toHaveAccessibleName(state === "pass" ? "Add quotes" : "Remove quotes");
       const report = await page.evaluate(async () => {
         const { violations, passes, incomplete } = await axe.run();
         return { violations, passed: passes.map((r) => r.id), manual: incomplete.map((r) => r.id) };
@@ -158,8 +157,15 @@ test("no JavaScript or WebGL • usable work, shortcuts, reserved résumé butto
     expect(href).toMatch(/^(https:\/\/|mailto:|\/|#.)/);
     if (href?.startsWith("#")) await expect(page.locator(href)).toHaveCount(1);
   }
-  await expect(page.getByRole("button", { name: /résumé/i })).toBeDisabled();
-  await expect(page.locator('a[href$=".pdf"]')).toHaveCount(0);
+  if (portfolio.resume) {
+    const resume = page.getByRole("link", { name: /résumé/i });
+    await expect(resume).toHaveAttribute("href", portfolio.resume);
+    const response = await page.request.get(portfolio.resume);
+    expect((await response.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  } else {
+    await expect(page.getByRole("button", { name: /résumé/i })).toBeDisabled();
+    await expect(page.locator('a[href$=".pdf"]')).toHaveCount(0);
+  }
   await label(page).click();
   await checkMode(page, true);
   await context.close();
@@ -258,5 +264,53 @@ test("two crawler requests receive the complete share card and artwork", async (
     expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1200, 630]);
     await writeFile("evidence/" + network + "-head.html", head + "</head>");
     await crawler.dispose();
+  }
+});
+
+test("every CSS pixel from 320 through 3440 keeps the hero and header inside the viewport", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await ready(page);
+  const failures = await page.evaluate(async () => {
+    const viewport = document.createElement("iframe");
+    viewport.style.cssText = "position:fixed;left:0;top:0;height:900px;visibility:hidden;border:none";
+    const loaded = new Promise<void>((resolve) => (viewport.onload = () => resolve()));
+    viewport.src = "/";
+    document.body.appendChild(viewport);
+    await loaded;
+    const doc = viewport.contentDocument!;
+    await doc.fonts.ready;
+    const result = [];
+    const important = Array.from(doc.querySelectorAll("header nav a, header .resume, .primary, .meter, h1"));
+    for (let width = 320; width <= 3440; width++) {
+      viewport.style.width = width + "px";
+      const overflow = doc.documentElement.scrollWidth - width;
+      const clipped = important.find((el) => {
+        const rect = el.getBoundingClientRect();
+        return rect.left < -1 || rect.right > width + 1;
+      });
+      if (overflow > 1 || clipped) result.push([width, overflow, clipped?.className]);
+    }
+    viewport.remove();
+    return result;
+  });
+  await writeFile("evidence/widths.json", JSON.stringify({ first: 320, last: 3440, step: 1, failures }));
+  expect(failures.slice(0, 10)).toEqual([]);
+});
+
+test("all project notes open from the keyboard and keep their links visible", async ({ page }) => {
+  await page.setViewportSize(mobile);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await ready(page);
+  const notes = page.locator("details");
+  await expect(notes).toHaveCount(5);
+  for (const note of await notes.all()) {
+    await note.locator("summary").focus();
+    await page.keyboard.press("Enter");
+    await expect(note.locator("p").first()).toBeVisible();
+    for (const link of await note.locator("a").all()) await expect(link).toBeVisible();
+    await page.keyboard.press("Space");
+    await expect(note.locator("p").first()).toBeHidden();
   }
 });

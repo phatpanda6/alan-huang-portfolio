@@ -38,7 +38,6 @@ export function Instrument() {
           id="price-mode"
           className="sr-only"
           autoComplete="off"
-          aria-label="Put quotation marks around the price"
           aria-describedby="explanation"
         />
         <div className="faceplate" aria-hidden="true">

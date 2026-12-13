@@ -2,6 +2,9 @@ name: Portfolio checks
 on: [push, pull_request]
 permissions:
   contents: read
+concurrency:
+  group: portfolio-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   verify:
     runs-on: ubuntu-24.04
@@ -19,38 +22,15 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - name: Keyboard, screenshots, accessibility, fallback and social cards
-        run: UPDATE_VISUALS=1 npm run browser
-      - name: Record the browser evidence for review
-        if: always()
+        run: npm run browser
+        id: browser
+      - name: Mobile performance budgets and external link status
+        if: success() || failure() && steps.browser.outcome == 'failure'
         run: |
-          mkdir -p evidence
           npm start -- -H 127.0.0.1 -p 3402 > "$RUNNER_TEMP/next.log" 2>&1 &
-          for i in {1..30}; do curl -fsS 127.0.0.1:3402 -o /dev/null && break || sleep 1; done
-          node scripts/artwork.mjs evidence/og.png
-          node --input-type=module <<'REPORT'
-          import fs from 'node:fs';
-          import sharp from 'sharp';
-          for(const p of ['evidence/og.png',...fs.readdirSync('tests/visual').map(n=>'tests/visual/'+n)]){
-            console.log('::group::'+p);
-            console.log('ART:'+p+':'+fs.readFileSync(p).toString("base64")+':END');
-            console.log('::endgroup::');
-          }
-          for(const n of ['desktop','mobile']){
-            const preview=await sharp('evidence/after-full-'+n+'.png').resize({width:n==='desktop'?820:320}).jpeg({quality:73}).toBuffer();
-            console.log('::group::' + n);
-            console.log('CAPTURED:full-'+n+':'+preview.toString('base64')+':END');
-            console.log('::endgroup::');
-          }
-          REPORT
-          node scripts/links.mjs
+          for i in {1..30}; do curl --silent --fail 127.0.0.1:3402 -o /dev/null && break || sleep 1; done
           npm run test:mobile
-      - name: Compare initial bundles with the pre-redesign revision
-        if: always()
-        run: |
-          git fetch --depth=1 origin ad93ef0e67a7cd388268b65921787dc5434eb949
-          git worktree add --detach "$RUNNER_TEMP/before" FETCH_HEAD
-          (cd "$RUNNER_TEMP/before" && npm ci && npm run build)
-          node scripts/budget.mjs "$RUNNER_TEMP/before" before
+          node scripts/links.mjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:
