@@ -43,6 +43,17 @@ export const stops = [
     view: "Warm light on the columns and steps of Parliament House at night.",
   },
 ];
+export function Still({ stop }: { stop: (typeof stops)[number] }) {
+  return (
+    <div
+      className="still"
+      role="img"
+      aria-label={stop.view}
+      style={{ backgroundImage: "url(/melbourne/" + stop.key + ".webp)" }}
+    />
+  );
+}
+
 export function Story({ index }: { index: number }) {
   switch (index) {
     case 0:

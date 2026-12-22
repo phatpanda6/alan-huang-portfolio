@@ -1,5 +1,4 @@
 import { expect, test, type Page } from "@playwright/test";
-import sharp from "sharp";
 declare const axe: typeof import("axe-core");
 import { links as portfolio } from "../app/work";
 
@@ -20,16 +19,7 @@ test.describe("Melbourne by rail", () => {
       () =>
         new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
     );
-    const data = await page.screenshot({ path: "evidence/rail-" + name + ".jpg", type: "jpeg", quality: 70 });
-    if (!name.startsWith("stop") || name === "stop2")
-      console.log("JOURNEY:" + name + ":" + data.toString("base64") + ":END");
-    if (name.startsWith("stop")) {
-      const view = await page
-        .locator(".vista")
-        .screenshot({ style: ".railPanel, .railTop {visibility:hidden}" });
-      const result = await sharp(view).webp({ quality: 87 }).toBuffer();
-      console.log("STILL:" + name + ":" + result.toString("base64") + ":END");
-    }
+    await page.screenshot({ path: "evidence/rail-" + name + ".jpg", type: "jpeg", quality: 88 });
   }
 
   test("visitors can ride, pause, skip, browse every station and recover from context loss", async ({
@@ -91,14 +81,13 @@ test.describe("Melbourne by rail", () => {
     expect(errors).toEqual([]);
   });
 
-  test("reduced motion opens the requested story immediately, even without WebGL", async ({ page }) => {
+  test("reduced motion loads the still and deep link without starting WebGL", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.addInitScript(() => {
-      HTMLCanvasElement.prototype.getContext = () => null;
-    });
+    const poster = page.waitForResponse((res) => res.url().endsWith("/melbourne/collins.webp"));
     await ready(page, "/melbourne#collins");
     await expect(page.locator(".railApp")).toHaveAttribute("data-render", "static");
+    expect((await poster).ok()).toBe(true);
     await page.getByText("Relational Workspace").click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await expect(page.getByRole("link", { name: /Open workspace/ })).toBeVisible();
@@ -106,6 +95,17 @@ test.describe("Melbourne by rail", () => {
     await expect(page.locator("h1")).toHaveText("Open source");
     await page.goBack();
     await expect(page.locator("h1")).toHaveText("Selected work");
+  });
+
+  test("no WebGL still exposes working map and contact links", async ({ page }) => {
+    await page.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = () => null;
+    });
+    await ready(page, "/melbourne");
+    await expect(page.locator(".railApp")).toHaveAttribute("data-render", "static");
+    await page.getByRole("button", { name: /Parliament/ }).click();
+    await expect(page.getByRole("link", { name: /alan.huang5/ })).toHaveAttribute("href", portfolio.email);
+    await expect(page.locator(".still")).toHaveAccessibleName(/Parliament House/);
   });
 
   test("every stop is readable without scripts", async ({ browser }) => {

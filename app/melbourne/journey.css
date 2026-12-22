@@ -63,46 +63,18 @@
 .railApp:not([data-render="live"]) canvas {
   visibility: hidden;
 }
-.railApp[data-render="live"] .skyline {
-  display: none;
+.still {
+  background-size: cover;
+  background-position: 62% center;
 }
-.skyline {
+.vista .still {
   position: absolute;
   inset: 0;
-  background: linear-gradient(transparent 18%, var(--ink));
-  opacity: 0.65;
-  clip-path: polygon(
-    0 55%,
-    10% 55%,
-    10% 30%,
-    17% 30%,
-    17% 58%,
-    33% 58%,
-    33% 42%,
-    39% 42%,
-    39% 48%,
-    44% 48%,
-    44% 60%,
-    51% 60%,
-    51% 23%,
-    55% 18%,
-    59% 23%,
-    59% 60%,
-    65% 60%,
-    65% 31%,
-    70% 31%,
-    70% 8%,
-    71% 31%,
-    75% 31%,
-    75% 55%,
-    83% 55%,
-    83% 38%,
-    93% 38%,
-    93% 60%,
-    100% 60%,
-    100% 100%,
-    0 100%
-  );
+}
+.plainRide .still {
+  aspect-ratio: 1280/747;
+  border-radius: var(--s3);
+  margin-bottom: var(--s4);
 }
 .railTop,
 .railTop > *,

@@ -101,10 +101,10 @@ export function vehicle({ group, part, box, label, line }: Kit, root: T.Group, r
     pole = 0xffc327,
     grey = 0xe0ddd1,
     black = 0x17272b;
-  box(car, 0x465158, 0, -0.072, 1.56, 16, 0.14, 3.3);
+  box(car, 0x465158, 0, -0.06, 1.56, 16, 0.14, 3.3);
   box(car, grey, 0, 2.58, 1.56, 16, 0.16, 3.25);
   box(car, grey, 0, 1.28, 3.23, 16, 2.58, 0.1);
-  box(car, pole, 0, 0.004, 0.03, 1.92, 0.012, 0.17);
+  box(car, pole, 0, 0.012, 0.03, 1.92, 0.012, 0.17);
   box(car, trim, 0, 2.37, 0, 16, 0.44, 0.17);
   label(car, name.toUpperCase(), 0, 2.364, 0.1, 1.81, 0.256, "rgb(16,24,30)", "rgb(255,189,73)");
   for (const side of [-1, 1]) {

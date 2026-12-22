@@ -117,7 +117,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     cam.position.set(eyeX, eyeY, eyeZ);
     // Keep the traveller on screen as the view tilts up and the landmark comes into focus.
     const landing = new T.Vector3(-0.55 + look * (mobile ? 1.25 : 3), 5.25 + narrow * 2, 0);
-    const target = new T.Vector3(x + 0.06, 1.31, 21.27 - track * 7.7);
+    const target = new T.Vector3(x + 0.06 + narrow * 0.42 * (1 - follow), 1.31, 21.27 - track * 7.7);
     // Interpolate directions so the far landmark does not snap into view.
     target.sub(cam.position).normalize().lerp(landing.sub(cam.position).normalize(), rise).add(cam.position);
     cam.lookAt(target);

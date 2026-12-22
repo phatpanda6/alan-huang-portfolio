@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Mark, Monogram } from "../components/Marks";
 import { links } from "../work";
 import { soundscape } from "./audio";
-import { stops, Story } from "./stops";
+import { stops, Still, Story } from "./stops";
 
 type Mode = "cover" | "playing" | "paused" | "stop";
 type Scene = ReturnType<typeof import("./scene").createScene>;
@@ -110,7 +110,10 @@ export function Journey() {
     document.addEventListener("visibilitychange", visibility);
     mq.addEventListener("change", motion);
     el.addEventListener("webglcontextlost", lost);
-    if (el.getContext("webgl2", { alpha: true, antialias: true, powerPreference: "low-power" })) {
+    if (
+      !mq.matches &&
+      el.getContext("webgl2", { alpha: true, antialias: true, powerPreference: "low-power" })
+    ) {
       import("./scene")
         .then(({ createScene }) => {
           if (!active) return;
@@ -198,7 +201,7 @@ export function Journey() {
   return (
     <div className="railApp" data-mode={mode} data-render={graphics}>
       <div className={"vista " + stop.key}>
-        <div className="skyline" aria-hidden="true" />
+        {!live && <Still stop={stop} />}
         <canvas
           ref={canvas}
           role="img"

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Journey } from "./Journey";
-import { stops, Story } from "./stops";
+import { stops, Still, Story } from "./stops";
 import "./journey.css";
 
 const title = "Melbourne by rail | Alan Huang";
@@ -27,6 +27,7 @@ export default function Melbourne() {
           </Link>
           {stops.map((s, i) => (
             <section key={s.key} id={s.key}>
+              <Still stop={s} />
               <small>
                 {s.name} · {s.time}
               </small>
