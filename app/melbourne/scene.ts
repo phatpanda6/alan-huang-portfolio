@@ -173,8 +173,6 @@ export function createScene(canvas: HTMLCanvasElement) {
     fill.color.setHex(f.sky);
     fill.groundColor.setHex(f.ground);
     fill.intensity = f.power;
-    canvas.parentElement!.className =
-      "vista " + ["flinders", "southern-cross", "collins", "mcg", "parliament"][i];
     renderer.shadowMap.needsUpdate = true;
   }
   // Build the next district while the visitor reads, and push it to the GPU,
@@ -210,6 +208,9 @@ export function createScene(canvas: HTMLCanvasElement) {
     const leaving = t < 0,
       i = leaving ? destination - 1 : destination;
     show(i);
+    // React names the destination on departure; keep the district in view.
+    const scenery = "vista " + ["flinders", "southern-cross", "collins", "mcg", "parliament"][i];
+    if (canvas.parentElement!.className !== scenery) canvas.parentElement!.className = scenery;
     const leg = legs[i],
       { plan } = leg,
       place = places.get(i)!;
