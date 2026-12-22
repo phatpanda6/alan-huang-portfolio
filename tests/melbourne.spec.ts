@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import sharp from "sharp";
+declare const axe: typeof import("axe-core");
 import { links as portfolio } from "../app/work";
 
 const mobile = { width: 390, height: 844 };
@@ -19,7 +21,15 @@ test.describe("Melbourne by rail", () => {
         new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
     );
     const data = await page.screenshot({ path: "evidence/rail-" + name + ".jpg", type: "jpeg", quality: 70 });
-    console.log("JOURNEY:" + name + ":" + data.toString("base64") + ":END");
+    if (!name.startsWith("stop") || name === "stop2")
+      console.log("JOURNEY:" + name + ":" + data.toString("base64") + ":END");
+    if (name.startsWith("stop")) {
+      const view = await page
+        .locator(".vista")
+        .screenshot({ style: ".railPanel, .railTop {visibility:hidden}" });
+      const result = await sharp(view).webp({ quality: 87 }).toBuffer();
+      console.log("STILL:" + name + ":" + result.toString("base64") + ":END");
+    }
   }
 
   test("visitors can ride, pause, skip, browse every station and recover from context loss", async ({
@@ -33,6 +43,14 @@ test.describe("Melbourne by rail", () => {
     const app = page.locator(".railApp");
     await expect(app).toHaveAttribute("data-render", "live", { timeout: 15000 });
     await capture(page, "cover");
+    await page.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
+    const violations = await page.evaluate(async () =>
+      (await axe.run()).violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
+    );
+    expect.soft(violations).toEqual([]);
+    await page.getByRole("button", { name: "Ride sound" }).click();
+    await expect(page.locator(".bell")).toHaveAttribute("aria-pressed", "true");
+    await page.locator(".bell").click();
     await page.setViewportSize(mobile);
     await capture(page, "phone");
     await page.getByRole("button", { name: "Start journey" }).click();
@@ -49,7 +67,7 @@ test.describe("Melbourne by rail", () => {
     await page.getByRole("checkbox").check();
     await expect(page.getByText(/TypeError/)).toBeVisible();
     await expect(page.getByRole("link", { name: /Live demo/ })).toHaveAttribute("href", demo);
-    await page.setViewportSize({ width: 1100, height: 740 });
+    await page.setViewportSize({ width: 1280, height: 865 });
     for (const [i, title] of [
       "Alan Huang",
       "ContractLens",
@@ -63,6 +81,9 @@ test.describe("Melbourne by rail", () => {
       await capture(page, "stop" + i);
     }
     await page.getByRole("button", { name: "Start over" }).click();
+    await page.getByRole("button", { name: "Start journey" }).click();
+    await page.getByRole("button", { name: "Skip ride" }).click();
+    await expect(page.locator("h1")).toHaveText("Alan Huang");
     await page.locator("canvas").evaluate((el) => el.dispatchEvent(new Event("webglcontextlost")));
     await expect(app).toHaveAttribute("data-render", "static");
     await page.getByRole("button", { name: /Yarra Park/ }).click();
@@ -71,6 +92,7 @@ test.describe("Melbourne by rail", () => {
   });
 
   test("reduced motion opens the requested story immediately, even without WebGL", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.addInitScript(() => {
       HTMLCanvasElement.prototype.getContext = () => null;
@@ -78,6 +100,7 @@ test.describe("Melbourne by rail", () => {
     await ready(page, "/melbourne#collins");
     await expect(page.locator(".railApp")).toHaveAttribute("data-render", "static");
     await page.getByText("Relational Workspace").click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await expect(page.getByRole("link", { name: /Open workspace/ })).toBeVisible();
     await page.locator(".depart").click();
     await expect(page.locator("h1")).toHaveText("Open source");

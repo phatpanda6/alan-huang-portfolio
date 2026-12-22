@@ -157,7 +157,7 @@
   padding-left: var(--s1);
 }
 .railTop > div > *:hover,
-.storyLink:hover {
+.railTop > div > a:focus-visible {
   color: var(--link);
 }
 .railPanel {
@@ -275,6 +275,7 @@
   min-height: 1.8rem;
 }
 .stopStory details p {
+  font-size: inherit;
   margin-block: var(--s2);
 }
 .priceSwitch {
@@ -410,9 +411,11 @@
     display: none;
   }
 }
-@media (max-width: 57rem) and (orientation: portrait), (max-width: 46rem) {
+@media (max-width: 57rem) and (orientation: portrait),
+  (max-width: 46rem) and (min-height: 40rem),
+  (max-width: 35rem) {
   .railApp {
-    grid-template-rows: min(44svh, 110vw) 1fr auto;
+    grid-template-rows: minmax(min(44svh, 110vw), 1fr) auto auto;
     background: var(--alt);
   }
   .railPanel,
@@ -421,7 +424,7 @@
     align-self: start;
     width: min(33rem, 100% - var(--s6));
     justify-self: center;
-    margin: calc(-1 * var(--s6)) 0 var(--s3);
+    margin: calc(-1 * var(--s3)) 0 var(--s4);
   }
   .railTop {
     margin: var(--s3);
@@ -466,9 +469,7 @@
   .ticketBody br {
     display: none;
   }
-  .ticketBody br + span {
-    display: inline;
-  }
+
   .railMap {
     padding: var(--s3) var(--s1);
     min-height: 5rem;
@@ -478,7 +479,16 @@
     gap: var(--s2);
   }
   .railMap small {
-    display: none;
+    font-size: clamp(0.6rem, 2.75vw, 0.8rem);
+  }
+  .railMap span {
+    min-height: 4.1rem;
+  }
+  .railMap button {
+    min-width: 0;
+  }
+  .railMap {
+    grid-template-columns: 1fr 1.3fr 1fr 1fr 1.1fr;
   }
   .onboard {
     gap: var(--s2);

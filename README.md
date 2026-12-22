@@ -37,3 +37,13 @@ In another terminal run `npm run test:mobile` for three runs and `node scripts/l
 - Set NEXT_PUBLIC_SITE_URL for a different canonical site. The default is the current production domain so preview deployments never become canonical.
 - Site-wide type, spacing and colour values are in app/tokens.css. Inspect DESIGN.md for the visual direction and evidence behind the copy.
 - The unrelated availability app at /lil-world keeps its own [setup](LIL-WORLD.md). Portfolio checks do not submit data to it.
+
+## Melbourne by rail
+
+Open `/melbourne` from More projects for an optional five-stop tour. The route is fictional. Use the map to jump directly to a story, or ride to each stop in order. Press Escape to skip an arrival. Between rides, drag the scene or focus it and use the left and right arrows. Sound is opt-in.
+
+- The homepage uses a plain link. Only the tour imports Three.js, after checking for WebGL 2.
+- `app/melbourne/stops.tsx` holds the order, deep links and stories. Project details and URLs come from `app/work.ts`.
+- `scene.ts` coordinates the vehicle, walking cycle and camera on a 12-second timeline. Geometry is built locally and batched by shape and material. The renderer replaces the previous stop on arrival and stays idle between interactions.
+- With reduced motion, the map and ticket open each stop directly. Without WebGL the tickets still work. Without JavaScript all five stories are on one page.
+- `npx playwright test tests/melbourne.spec.ts` runs the tour checks after a production build. CI uses software rendering. Check frame pacing, heat and readability on physical phones separately.

@@ -1,6 +1,10 @@
 import * as T from "three";
 import { type Kit, pi, randoms } from "./model";
 
+export const walkLength = 7.69;
+const steps = 10,
+  segment = 0.414;
+
 export function passenger({ group, part, box, line, label }: Kit, root: T.Group) {
   const p = group(root);
   const body = group(p, 0, 0.91, 0),
@@ -11,18 +15,19 @@ export function passenger({ group, part, box, line, label }: Kit, root: T.Group)
     hair = 0x1b1619,
     skin = 0xc8855f,
     bag = 0x3a3530;
-  const legs: { hip: T.Group; knee: T.Group; side: number }[] = [],
+  const legs: { hip: T.Group; knee: T.Group; foot: T.Group; side: number }[] = [],
     arms: { arm: T.Group; side: number }[] = [];
   for (const side of [-1, 1]) {
     const hip = group(p, 0.12 * side, 0.91, 0),
-      knee = group(hip, 0, -0.414, 0);
-    legs.push({ hip, knee, side });
+      knee = group(hip, 0, -segment, 0),
+      foot = group(knee, 0, -segment, 0);
+    legs.push({ hip, knee, foot, side });
     part(hip, "column", jeans, 0, -0.19, 0, 0.228, 0.5, 0.245);
     part(knee, "column", jeans, 0, -0.164, 0, 0.214, 0.452, 0.235);
     part(knee, "column", 0x354055, 0, -0.35, 0, 0.219, 0.044, 0.249);
-    box(knee, 0xf6f4e9, 0, -0.438, -0.059, 0.187, 0.069, 0.327);
-    part(knee, "ball", 0xfffdf1, 0, -0.379, -0.064, 0.19, 0.147, 0.35);
-    box(knee, 0xe8e6dc, 0, -0.377, 0.032, 0.181, 0.12, 0.144);
+    box(foot, 0xf6f4e9, 0, -0.024, -0.059, 0.187, 0.069, 0.327);
+    part(foot, "ball", 0xfffdf1, 0, 0.035, -0.064, 0.19, 0.147, 0.35);
+    box(foot, 0xe8e6dc, 0, 0.037, 0.032, 0.181, 0.12, 0.144);
     const arm = group(body, 0.263 * side, 0.47, 0);
     arms.push({ arm, side });
     part(arm, "ball", jacket, 0, -0.13, 0, 0.189, 0.447, 0.24);
@@ -63,14 +68,25 @@ export function passenger({ group, part, box, line, label }: Kit, root: T.Group)
   box(body, 0x181718, 0, 0.078, 0.226, 0.381, 0.06, 0.211);
   for (const x of [-0.14, 0.14]) line(body, 0x9a694a, [x, 0.16, 0.368], [x, 0.25, 0.368], 0.01);
   label(body, "AH", 0, 0.411, 0.33, 0.12, 0.068, "rgb(226,204,165)", "rgb(38,35,32)");
-  return (stride: number, speed: number, gaze: number, t: number) => {
+  return (distance: number, speed: number, gaze: number, t: number) => {
+    // Solve each leg against a planted foot. During the other half of the
+    // stride the shoe lifts, swings forward and lands flat on the platform.
+    const stride = distance * pi * steps;
     const sway = Math.sin(stride) * speed;
-    for (const { hip, knee, side } of legs) {
-      hip.rotation.x = sway * side * 0.66 + 0.095 * speed;
-      knee.rotation.x = -Math.max(0, Math.cos(stride) * side) * speed * 0.79;
+    const reach = ((walkLength / steps) * Math.asin(sway)) / pi;
+    const height = Math.sqrt((2 * segment - 0.012) ** 2 - reach ** 2);
+    for (const { hip, knee, foot, side } of legs) {
+      const swing = Math.max(0, side * Math.cos(stride)) * speed;
+      const lift = 0.137 * swing * swing;
+      const z = swing > 0 ? (-side * sway * walkLength) / (2 * steps) : -side * reach;
+      const angle = Math.acos(Math.min(1, Math.hypot(z, height - lift) / (2 * segment)));
+      hip.position.y = height + 0.059;
+      hip.rotation.x = Math.atan2(-z, height - lift) + angle;
+      knee.rotation.x = -2 * angle;
+      foot.rotation.x = -hip.rotation.x - knee.rotation.x - lift * 1.2;
     }
     for (const { arm, side } of arms) arm.rotation.x = -side * (sway * 0.45 + 0.014 * Math.sin(2 * t));
-    body.position.y = 0.91 + Math.cos(2 * stride) * speed * 0.03 + 0.004 * Math.sin(t * 3);
+    body.position.y = height + 0.08 + 0.004 * Math.sin(t * 3);
     body.rotation.y = sway * 0.11;
     head.rotation.x = gaze * 0.47;
     head.rotation.y = 0.11 * Math.sin(t * 1.2);

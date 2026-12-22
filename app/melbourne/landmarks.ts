@@ -9,7 +9,7 @@ const cream = 0xffe0a0,
   stone = 0xe2c596;
 
 export function landscape(k: Kit, s: T.Group, index: number) {
-  const { part, box, line, label } = k,
+  const { part, box, line } = k,
     rng = randoms(187 + index);
   const night = index === 4,
     dusk = index === 3,
@@ -76,8 +76,8 @@ export function landscape(k: Kit, s: T.Group, index: number) {
   }
   for (let i = 0; i < 32; i++) {
     const x = (i - 15.5) * 4.1;
-    const gap = Math.abs(x) < 14 && index !== 2;
-    tower(x, -25 - rng() * 11, 3 + rng() * 5, 6 + rng() * (gap ? 6 : 29), i);
+    const gap = Math.abs(x + 10) < 11 && index !== 2;
+    tower(x, -25 - rng() * 11, 3 + rng() * 5, 6 + rng() * (gap ? 5 : dusk ? 15 : 27), i);
   }
   // Paving, kerbs and parallel tracks
   box(s, late ? 0x514f65 : 0xb6aca0, 0, -0.13, 4, 135, 0.25, 95);
@@ -102,22 +102,14 @@ export function landscape(k: Kit, s: T.Group, index: number) {
     }
     for (const z of [8, 10.2, 20]) line(s, dark, [-58, 5.9, z], [58, 5.9, z], 0.026);
   }
-  for (let i = -12; i < 13; i++)
-    if (i !== 3 && i !== 4) {
-      part(s, "column", dark, i * 2.5, 0.49, 12.5, 0.15, 0.98, 0.15);
-      part(s, "column", 0xf2cf7a, i * 2.5, 0.8, 12.5, 0.157, 0.07, 0.157);
-    }
-  for (const x of [-16, -6, 11, 19]) post(x, 5, 4.4);
+  if (index !== 1)
+    for (let i = -12; i < 13; i++)
+      if (i !== 3 && i !== 4) {
+        part(s, "column", dark, i * 2.5, 0.49, 12.5, 0.15, 0.98, 0.15);
+        part(s, "column", 0xf2cf7a, i * 2.5, 0.8, 12.5, 0.157, 0.07, 0.157);
+      }
+  if (index !== 1) for (const x of [-16, -6, 11, 19]) post(x, 5, 4.4);
   if (index !== 1) for (const x of [-23, -15, -10, 12, 18, 24]) tree(x, 4, 4 + rng() * 3);
-  // Local placard sits to the right of the passenger.
-  const sign =
-    index === 1
-      ? "02   SOUTHERN CROSS"
-      : ["01   FLINDERS ST", "", "03   COLLINS ST", "04   YARRA PARK", "05   PARLIAMENT"][index];
-  part(s, "column", dark, 9, 1.43, 14, 0.1, 2.86, 0.1);
-  box(s, dark, 9, 2.6, 14, 2.3, 0.5, 0.09);
-  label(s, sign, 9, 2.6, 14.05, 2.24, 0.44, "rgb(21,43,47)", "white");
-  box(s, 0xff6425, 9, 2.92, 14, 2.3, 0.11, 0.1, true);
   for (const x of [-5, 13]) {
     for (let i = 0; i < 5; i++) box(s, 0xb26942, x, 0.51, 14 + i * 0.115, 2.5, 0.09, 0.105);
     for (let i = 0; i < 3; i++) box(s, 0xab5a38, x, 0.69 + i * 0.14, 14, 2.5, 0.095, 0.09);
@@ -275,7 +267,10 @@ function southern({ box, line, part, label }: Kit, s: T.Group) {
     box(s, dark, x, 2.43, 3.58, 2.62, 1.19, 0.09);
     if (i % 3 === 0) box(s, 0xffbc28, x, 1.78, 3.61, 1.68, 2.95, 0.1);
     for (const d of [-0.52, 0.52]) box(s, 0x3a545e, x + d, 2.46, 3.71, 0.79, 0.92, 0.09);
+    if (i % 3 === 0) box(s, dark, x, 1.78, 3.74, 0.04, 2.95, 0.07);
     box(s, 0x434654, x, 0.3, 3.49, 2.95, 0.6, 0.1);
+    box(s, metal, x, 3.74, 2, 2.99, 0.2, 3.2);
+    box(s, 0x4776a9, x, 1.06, 3.51, 2.99, 0.25, 0.06);
   }
   box(s, metal, 0, 5.8, 5, 10, 1.3, 0.38);
   label(s, "02    Southern Cross", 0, 5.8, 5.21, 9.88, 1.19, "rgb(23,55,83)", "white");
@@ -301,18 +296,31 @@ function collins({ box, part, label }: Kit, s: T.Group) {
   }
   for (const x of [-1.35, 1.35]) box(s, 0xffde86, x, 1.6, 0.44, 1.5, 3, 0.18);
   // Heritage green and cream tram
+  const vehicle = new T.Group();
+  s.add(vehicle);
+  vehicle.position.x = 2.7;
   const green = 0x186047;
-  box(s, green, 0, 1.55, 9, 12.3, 2.54, 2.25);
-  box(s, cream, 0, 2.19, 9, 12.34, 1.51, 2.29);
-  box(s, 0x514b43, 0, 3.04, 9, 12.7, 0.23, 2.46);
+  box(vehicle, green, 0, 1.55, 9, 12.3, 2.54, 2.25);
+  box(vehicle, cream, 0, 2.19, 9, 12.34, 1.51, 2.29);
+  box(vehicle, 0x514b43, 0, 3.04, 9, 12.7, 0.23, 2.46);
   for (let i = -6; i <= 6; i++) {
-    box(s, 0x223c42, i * 0.93, 2.26, 10.16, 0.74, 1.02, 0.1);
-    box(s, 0x7caaac, i * 0.93, 2.53, 10.22, 0.68, 0.35, 0.04);
+    box(vehicle, 0x223c42, i * 0.93, 2.26, 10.16, 0.74, 1.02, 0.1);
+    box(vehicle, 0x7caaac, i * 0.93, 2.53, 10.22, 0.68, 0.35, 0.04);
   }
-  for (const x of [-4, 4]) part(s, "column", dark, x, 0.43, 9, 0.84, 2.1, 0.84, pi / 2);
-  box(s, cream, 0, 0.71, 10.16, 12, 0.09, 0.07);
-  label(s, "35    COLLINS ST", 0, 1.14, 10.22, 3.25, 0.5, "rgb(21,66,49)", "white");
-  for (const a of [-1, 1]) part(s, "box", dark, a * 0.55, 4.44, 9, 0.09, 3, 0.08, 0, 0, a * 0.4);
+  for (const x of [-4.6, 4.6]) {
+    box(vehicle, dark, x, 1.64, 10.25, 1.45, 2.66, 0.115);
+    for (const side of [-1, 1]) {
+      box(vehicle, green, x + side * 0.34, 1.61, 10.33, 0.64, 2.48, 0.045);
+      box(vehicle, 0x304757, x + side * 0.34, 2.12, 10.36, 0.51, 1.33, 0.06);
+      box(vehicle, cream, x + side * 0.34, 1.41, 10.39, 0.56, 0.035, 0.05);
+    }
+    box(vehicle, 0x2b3035, x, 0.25, 10.34, 1.5, 0.15, 0.32);
+  }
+  for (const x of [-6, 6]) part(vehicle, "ball", 0xffdc94, x, 1.15, 10.28, 0.21, 0.21, 0.15, 0, 0, 0, true);
+  for (const x of [-4, 4]) part(vehicle, "column", dark, x, 0.43, 9, 0.84, 2.1, 0.84, pi / 2);
+  box(vehicle, cream, 0, 0.71, 10.16, 12, 0.09, 0.07);
+  label(vehicle, "35    COLLINS ST", 0, 1.14, 10.22, 3.25, 0.5, "rgb(21,66,49)", "white");
+  for (const a of [-1, 1]) part(vehicle, "box", dark, a * 0.55, 4.44, 9, 0.09, 3, 0.08, 0, 0, a * 0.4);
 }
 function mcg({ box, part, line, label }: Kit, s: T.Group) {
   const steel = 0x969cb3;
@@ -327,18 +335,18 @@ function mcg({ box, part, line, label }: Kit, s: T.Group) {
     part(s, "box", 0xefede4, x, 9 + Math.sin(r * 18) * 0.24, z, 1.12, 0.36, 5.7, 0.19, r);
     if (!(i % 3)) line(s, steel, [x, 7, z + 1], [x, 9.15, z + 2.6], 0.11);
   }
-  for (const x of [-16, -7, 7, 16]) {
+  for (const x of [-16, -6, 6, 15]) {
     const z = -Math.abs(x) * 0.33;
-    part(s, "column", steel, x, 8, z, 0.53, 16, 0.53);
-    part(s, "box", dark, x, 16, z, 4, 2.28, 0.29, 0, -x * 0.028);
+    part(s, "column", steel, x, 7.2, z, 0.53, 14.4, 0.53);
+    part(s, "box", dark, x, 14.4, z, 4, 2.28, 0.29, 0, -x * 0.028);
     for (let i = -4; i <= 4; i++)
       for (let j = -2; j <= 2; j++)
         part(
           s,
-          "ball",
+          "rock",
           0xfffcd7,
           x + i * 0.429,
-          16 + j * 0.42,
+          14.4 + j * 0.42,
           z + 0.22 + i * 0.429 * Math.sin(x * 0.028),
           0.34,
           0.34,

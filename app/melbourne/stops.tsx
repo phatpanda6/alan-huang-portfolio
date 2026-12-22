@@ -63,8 +63,8 @@ export function Story({ index }: { index: number }) {
       return (
         <>
           <p>
-            Claude caught a second bug my plugin missed. I changed it to test one field at a time. Now it can
-            show both failing tests.
+            My Claude Code plugin checks whether an API change breaks the app using it. Claude spotted a bug
+            my first version missed, so I changed it to test one field at a time.
           </p>
           <details>
             <summary>Try the price test</summary>
@@ -72,10 +72,13 @@ export function Story({ index }: { index: number }) {
               <input type="checkbox" /> Add quotes to the price
               <code>
                 <span>89.99 → $89.99</span>
-                <span>“89.99” → TypeError</span>
+                <span>&quot;89.99&quot; → TypeError</span>
               </code>
             </label>
-            <p>The app expects a number. Quotation marks turn it into text.</p>
+            <p>
+              The app calls <code>price.toFixed(2)</code>. Adding quotes turns the number into text, so that
+              call fails.
+            </p>
           </details>
           <div>
             <a href={links.demo}>Live demo ↗</a>

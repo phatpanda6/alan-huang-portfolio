@@ -92,6 +92,7 @@ export function Journey() {
     }
     function lost() {
       if (!active) return;
+      active = false;
       setGraphics("static");
       setMode((m) => (m === "cover" ? m : "stop"));
       scene.current?.dispose();
@@ -131,7 +132,10 @@ export function Journey() {
     };
   }, []);
   useEffect(() => {
-    if (mode === "stop") heading.current?.focus({ preventScroll: true });
+    if (mode === "stop") {
+      heading.current?.focus({ preventScroll: true });
+      if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: "instant" });
+    }
     if (mode === "playing") pause.current?.focus({ preventScroll: true });
   }, [mode, index]);
   useEffect(() => {
@@ -139,19 +143,20 @@ export function Journey() {
     if (!live || !engine) return;
     let frame = 0,
       previous = performance.now();
+    const { draw, duration } = engine;
     function render() {
-      engine!.draw(riding ? elapsed.current : engine!.duration, look.current);
-      if (meter.current) meter.current.style.transform = "scaleX(" + elapsed.current / engine!.duration + ")";
+      draw(riding ? elapsed.current : duration, look.current);
+      if (meter.current) meter.current.style.transform = "scaleX(" + elapsed.current / duration + ")";
     }
     function tick(now: number) {
       const t = elapsed.current;
-      elapsed.current += Math.min(0.25, (now - previous) / 1000);
+      elapsed.current += Math.max(0, Math.min(0.25, (now - previous) / 1000));
       previous = now;
       if (t < 4.25 && elapsed.current >= 4.25) {
         sound.current?.moving(false);
         sound.current?.ding();
       }
-      if (elapsed.current >= engine!.duration) {
+      if (elapsed.current >= duration) {
         setMode("stop");
         return;
       }
@@ -162,12 +167,13 @@ export function Journey() {
       engine.resize();
       render();
     });
-    observer.observe(canvas.current!);
     try {
       engine.build(index, stop.name);
       render();
+      observer.observe(canvas.current!);
     } catch {
       canvas.current?.dispatchEvent(new Event("webglcontextlost"));
+      return;
     }
     if (playing) {
       sound.current?.moving(elapsed.current < 4.25);
@@ -310,7 +316,7 @@ export function Journey() {
             <div className="ticketFoot">
               <button className="depart" onClick={() => go(cover ? 0 : last ? -1 : index + 1, true)}>
                 {cover
-                  ? graphics === "static" || reduced
+                  ? !animate
                     ? "Explore stops"
                     : "Start journey"
                   : last
