@@ -4,7 +4,7 @@ const baseURL = "http://127.0.0.1:3401";
 
 export default defineConfig({
   testDir: "./tests",
-  testMatch: "browser.spec.ts",
+  testMatch: ["browser.spec.ts", "melbourne.spec.ts"],
   webServer: {
     command: "npm start -- -H 127.0.0.1 -p 3401",
     url: baseURL,
