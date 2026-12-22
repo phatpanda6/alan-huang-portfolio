@@ -72,7 +72,7 @@ const legs = plans.map((plan) => {
   const camBack = rail([
     eye,
     ...middle.slice().reverse().map(level),
-    at(-0.24, 1.55, min(19.4, ez + 1.8)),
+    at(-0.24, 1.55, 19.4),
     at(-0.2, 1.56, 20.9),
     at(-0.75, 1.62, 22.05),
     at(-1.7, 1.66, 22.56),
@@ -83,12 +83,13 @@ const legs = plans.map((plan) => {
   const follow = travel(camAway.length, camAway.length / (walk.end - walk.start - 0.3), walk.start + 1.1);
   const end = follow.end + 1.1;
   // Departure is measured backwards from the change of district at zero.
-  const shut = -gathering - 1.05,
-    arrive = shut + 0.1;
-  const returnTime = back.length / plan.speed + 0.55;
-  const board = travel(back.length, plan.speed, arrive - returnTime);
-  const passing = board.start + (last.distanceTo(at(ex, 0, ez)) + 2.7) / plan.speed + 0.3;
-  const trail = travel(camBack.length, camBack.length / (arrive + 0.95 - passing), passing);
+  const shut = -gathering - 1.05;
+  // The camera lets him pass, then trails at his own pace, so it can never
+  // overtake him. It clears the doorway just before the doors close.
+  const wait = (last.distanceTo(at(ex, 0, ez)) + 2.3) / plan.speed + 0.25;
+  const follows = travel(camBack.length, plan.speed, 0).end;
+  const board = travel(back.length, plan.speed, shut - 0.2 + 3.2 / plan.speed - follows - wait);
+  const trail = travel(camBack.length, plan.speed, board.start + wait);
   return { plan, eye, last, away, back, camAway, camBack, doors, walk, follow, end, shut, board, trail, leave: board.start - 1.15 };
 });
 export const duration = (index: number) => legs[index].end;
@@ -201,6 +202,7 @@ export function createScene(canvas: HTMLCanvasElement) {
   }
   resize();
 
+  const neutral = new T.Color(0xd8d2c6);
   const target = at(0, 0, 0),
     spot = at(0, 0, 0),
     way = at(0, 0, 0);
@@ -295,7 +297,19 @@ export function createScene(canvas: HTMLCanvasElement) {
     const run = leaving ? 1 - blend(0.1, 0.75, u) : blend(0.25, 0.7, u);
     place.game?.(matchTime, run);
     cabin.position.set(x + 0.6, 2.2, 22.6);
-    cabin.intensity = i === 4 ? 5 : 3.2;
+    // Inside the underpass only the cabin lights remain, so the light outside
+    // can change from one time of day to the next unseen.
+    const under = max(
+      blend(-79, -71, cam.position.x) - blend(-39, -31, cam.position.x),
+      blend(16, 24, cam.position.x) - blend(58, 66, cam.position.x),
+    );
+    const { sun: s, fill: f } = plan;
+    sun.intensity = s.power * (1 - under);
+    fill.color.setHex(f.sky).lerp(neutral, under);
+    fill.groundColor.setHex(f.ground).lerp(neutral, under);
+    fill.intensity = f.power + (0.7 - f.power) * under;
+    world.environmentIntensity = (i === 4 ? 0.7 : 0.62) * (1 - 0.94 * under);
+    cabin.intensity = (i === 4 ? 5 : 3.2) + 3 * under;
     if (moving || move.pace(t) > 0) renderer.shadowMap.needsUpdate = true;
     // Leave room for the ticket on wide screens.
     const offset = mobile || ratio < 1.14 ? 0 : min(0.13, 0.165 / ratio);
