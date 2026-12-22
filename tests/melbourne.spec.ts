@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 declare const axe: typeof import("axe-core");
+import sharp from "sharp";
 import { links as portfolio } from "../app/work";
 
 const mobile = { width: 390, height: 844 };
@@ -19,13 +20,31 @@ test.describe("Melbourne by rail", () => {
       () =>
         new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
     );
-    await page.screenshot({ path: "evidence/rail-" + name + ".jpg", type: "jpeg", quality: 88 });
+    const result = await page.screenshot({
+      path: "evidence/rail-" + name + ".jpg",
+      type: "jpeg",
+      quality: 78,
+    });
+    if (["stop0", "stop1", "stop3"].includes(name)) {
+      const view = await page
+        .locator(".vista")
+        .screenshot({ style: ".railPanel, .railTop {visibility:hidden}" });
+      console.log(
+        "STILL:" +
+          name +
+          ":" +
+          (await sharp(view).webp({ quality: 85 }).toBuffer()).toString("base64") +
+          ":END",
+      );
+    }
+    if (["stop0", "stop1", "stop3", "tram", "train", "boarding"].includes(name))
+      console.log("JOURNEY:" + name + ":" + result.toString("base64") + ":END");
   }
 
   test("visitors can ride, pause, skip, browse every station and recover from context loss", async ({
     page,
   }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.setViewportSize(desktop);
@@ -51,6 +70,10 @@ test.describe("Melbourne by rail", () => {
     await expect(page.locator("h1")).toHaveText("Alan Huang");
     await capture(page, "intro");
     await page.getByRole("button", { name: "Ride to Southern Cross" }).click();
+    await expect(page.locator(".vista")).toHaveClass(/flinders/);
+    await expect(page.locator(".vista")).toHaveClass(/southern-cross/, { timeout: 45000 });
+    await page.getByRole("button", { name: "Pause ride" }).click();
+    await capture(page, "train");
     await page.keyboard.press("Escape");
     await expect(page.locator("h1")).toHaveText("ContractLens");
     await page.getByText("Try the price test").click();
@@ -68,6 +91,10 @@ test.describe("Melbourne by rail", () => {
       await page.locator(".railMap button").nth(i).click();
       await expect(page.locator("h1")).toHaveText(title);
       await expect(app).toHaveAttribute("data-render", "live");
+      if (i === 3) {
+        await page.getByRole("button", { name: "Pause match" }).click();
+        await expect(page.getByRole("button", { name: "Resume match" })).toBeVisible();
+      }
       await capture(page, "stop" + i);
     }
     await page.getByRole("button", { name: "Start over" }).click();

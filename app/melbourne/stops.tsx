@@ -8,7 +8,7 @@ export const stops = [
     time: "8:00 am",
     title: "Alan Huang",
     key: "flinders",
-    view: "The yellow entrance, clocks and copper dome of Flinders Street Station in the morning light.",
+    view: "The corner of Flinders and Swanston streets, looking towards the station steps, clocks and dome.",
   },
   {
     name: "Southern Cross",
@@ -16,7 +16,7 @@ export const stops = [
     time: "11:00 am",
     title: "ContractLens",
     key: "southern-cross",
-    view: "A train platform under the rolling roof of Southern Cross Station.",
+    view: "Rows of trains and platforms beneath the undulating steel roof at Southern Cross.",
   },
   {
     name: "Collins Street",
@@ -32,7 +32,7 @@ export const stops = [
     time: "7:00 pm",
     title: "Open source",
     key: "mcg",
-    view: "The floodlights come on at the Melbourne Cricket Ground at sunset.",
+    view: "From the stands at the MCG, a packed crowd watches a game of Australian rules football at sunset.",
   },
   {
     name: "Parliament",
@@ -118,11 +118,11 @@ export function Story({ index }: { index: number }) {
       return (
         <>
           <p>
-            The copy button in o8 said “Copied” before the browser finished writing. I made it wait for
-            success and added six regression tests.
+            In o8, “Copied” appeared too early. I made the button wait for success and added six regression
+            tests.
           </p>
-          <p>The maintainers merged my fix.</p>
-          <a href={links.pr}>View o8 pull request &#35;3340 ↗</a>
+
+          <a href={links.pr}>Merged o8 pull request &#35;3340 ↗</a>
         </>
       );
     default:

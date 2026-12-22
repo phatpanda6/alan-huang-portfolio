@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useEffect, useRef, useState } from "react";
 import { Mark, Monogram } from "../components/Marks";
 import { links } from "../work";
 import { soundscape } from "./audio";
@@ -33,6 +33,11 @@ export function Journey() {
   const [index, setIndex] = useState(0);
   const [graphics, setGraphics] = useState<"pending" | "live" | "static">("pending");
   const [reduced, setReduced] = useState(false);
+  const formerHeight = useRef(0);
+  const panel = useRef<HTMLDivElement>(null);
+  const [matchPaused, setMatchPaused] = useState(false);
+  const gameTime = useRef(0),
+    startTime = useRef(0);
   const [audio, setAudio] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null),
     heading = useRef<HTMLHeadingElement>(null),
@@ -54,8 +59,12 @@ export function Journey() {
     const next = i < 0 ? "cover" : ride && animate ? "playing" : "stop";
     const hash = i < 0 ? "" : "#" + stops[i].key;
     if (location.hash !== hash) history.pushState(null, "", location.pathname + location.search + hash);
-    elapsed.current = 0;
-    look.current = 0;
+    const connect = next === "playing" && mode === "stop" && i === index + 1 && scene.current;
+    startTime.current = connect ? -connect.boarding(i) : 0;
+    elapsed.current = startTime.current;
+    if (!connect) look.current = 0;
+    setMatchPaused(false);
+    if (next === "playing" && window.scrollY > 0) window.scrollTo({ top: 0, behavior: "instant" });
     setIndex(Math.max(0, i));
     setMode(next);
   }
@@ -82,6 +91,7 @@ export function Journey() {
       const i = stops.findIndex((s) => "#" + s.key === location.hash);
       look.current = 0;
       elapsed.current = 0;
+      startTime.current = 0;
       setIndex(Math.max(0, i));
       setMode(i < 0 ? "cover" : "stop");
     }
@@ -95,6 +105,7 @@ export function Journey() {
       active = false;
       setGraphics("static");
       setMode((m) => (m === "cover" ? m : "stop"));
+      if (el.parentElement) el.parentElement.style.filter = "";
       scene.current?.dispose();
       scene.current = null;
       void sound.current?.dispose();
@@ -128,12 +139,35 @@ export function Journey() {
       document.removeEventListener("visibilitychange", visibility);
       mq.removeEventListener("change", motion);
       el.removeEventListener("webglcontextlost", lost);
+      if (el.parentElement) el.parentElement.style.filter = "";
       scene.current?.dispose();
       scene.current = null;
       void sound.current?.dispose();
       sound.current = null;
     };
   }, []);
+  // On phones the ticket sits below the scene. Move the boundary gradually
+  // rather than snapping the camera between two aspect ratios.
+  useLayoutEffect(() => {
+    const vista = canvas.current?.parentElement;
+    const card = panel.current;
+    if (!vista || !card) return;
+    const before = formerHeight.current;
+    const after = vista.clientHeight;
+    formerHeight.current = after;
+    if (!animate || !before || Math.abs(before - after) < 10 || getComputedStyle(card).gridRowStart !== "2")
+      return;
+    const timing = { duration: 560, easing: "cubic-bezier(.22,.65,.33,1)" };
+    const expand = vista.animate([{ height: before + "px" }, { height: after + "px" }], timing);
+    const slide = card.animate(
+      [{ transform: "translateY(" + (before - after) + "px)" }, { transform: "translateY(0)" }],
+      timing,
+    );
+    return () => {
+      expand.cancel();
+      slide.cancel();
+    };
+  }, [animate, riding, index, cover]);
   useEffect(() => {
     if (mode === "stop") {
       heading.current?.focus({ preventScroll: true });
@@ -146,14 +180,31 @@ export function Journey() {
     if (!live || !engine) return;
     let frame = 0,
       previous = performance.now();
-    const { draw, duration } = engine;
+    const { draw } = engine;
+    const duration = engine.duration(index);
+    const start = startTime.current;
     function render() {
-      draw(riding ? elapsed.current : duration, look.current);
-      if (meter.current) meter.current.style.transform = "scaleX(" + elapsed.current / duration + ")";
+      draw(index, stop.name, riding ? elapsed.current : duration, look.current, gameTime.current);
+      if (meter.current)
+        meter.current.style.transform = "scaleX(" + (elapsed.current - start) / (duration - start) + ")";
     }
     function tick(now: number) {
       const t = elapsed.current;
-      elapsed.current += Math.max(0, Math.min(0.25, (now - previous) / 1000));
+      const dt = Math.max(0, Math.min(0.25, (now - previous) / 1000));
+      if (!riding) {
+        if (dt >= 1 / 30) {
+          previous = now;
+          gameTime.current += dt;
+          render();
+        }
+        frame = requestAnimationFrame(tick);
+        return;
+      }
+      elapsed.current += dt;
+      if (index === 3 && elapsed.current > 16) gameTime.current += dt;
+      if (t < -2.04 && elapsed.current >= -2.04) sound.current?.ding();
+      if (t < -1.4 && elapsed.current >= -1.4) sound.current?.moving(true);
+      if (t < 0 && elapsed.current >= 0) look.current = 0;
       previous = now;
       if (t < 4.25 && elapsed.current >= 4.25) {
         sound.current?.moving(false);
@@ -171,15 +222,14 @@ export function Journey() {
       render();
     });
     try {
-      engine.build(index, stop.name);
       render();
       observer.observe(canvas.current!);
     } catch {
       canvas.current?.dispatchEvent(new Event("webglcontextlost"));
       return;
     }
-    if (playing) {
-      sound.current?.moving(elapsed.current < 4.25);
+    if (playing || (index === 3 && !riding && !matchPaused && !reduced)) {
+      sound.current?.moving(playing && elapsed.current >= -1.4 && elapsed.current < 4.25);
       previous = performance.now();
       frame = requestAnimationFrame(tick);
     }
@@ -193,10 +243,11 @@ export function Journey() {
       sound.current?.moving(false);
       window.removeEventListener("keydown", keys);
     };
-  }, [index, stop, live, riding, playing, audio]);
+  }, [index, stop, live, riding, playing, audio, matchPaused, reduced]);
   function pan(delta: number) {
     look.current = Math.max(-1, Math.min(1, look.current + delta));
-    if (scene.current) scene.current.draw(scene.current.duration, look.current);
+    if (scene.current)
+      scene.current.draw(index, stop.name, scene.current.duration(index), look.current, gameTime.current);
   }
   return (
     <div className="railApp" data-mode={mode} data-render={graphics}>
@@ -271,7 +322,7 @@ export function Journey() {
           )}
         </div>
       </div>
-      <div className="railPanel">
+      <div ref={panel} className="railPanel">
         {riding ? (
           <div className="onboard">
             <button
@@ -313,6 +364,11 @@ export function Journey() {
               ) : (
                 <div className="stopStory">
                   <Story index={index} />
+                  {index === 3 && animate && (
+                    <button className="matchToggle" onClick={() => setMatchPaused((v) => !v)}>
+                      {matchPaused ? "▶ Resume match" : "Ⅱ Pause match"}
+                    </button>
+                  )}
                 </div>
               )}
             </div>

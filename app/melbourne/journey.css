@@ -512,3 +512,14 @@
     display: none;
   }
 }
+.matchToggle {
+  justify-self: start;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--s1);
+  border: 1px solid var(--rim);
+}
+.matchToggle:hover {
+  background: var(--alt);
+}

@@ -96,8 +96,8 @@ export function model() {
     fg: string,
   ) {
     const el = document.createElement("canvas");
-    el.width = 1024;
-    el.height = Math.max(64, Math.round((1024 * h) / w));
+    el.width = w < 0.5 ? 128 : w < 2 ? 512 : 1024;
+    el.height = Math.max(64, Math.round((el.width * h) / w));
     const ctx = el.getContext("2d")!;
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, el.width, el.height);
@@ -105,7 +105,7 @@ export function model() {
     ctx.font = "bold " + el.height * 0.68 + "px Arial";
     ctx.textBaseline = "middle";
     ctx.textAlign = "center";
-    ctx.fillText(txt, 512, el.height * 0.53, 974);
+    ctx.fillText(txt, el.width / 2, el.height * 0.53, el.width * 0.95);
     const map = new T.CanvasTexture(el);
     map.colorSpace = T.SRGBColorSpace;
     map.anisotropy = 4;
@@ -116,6 +116,14 @@ export function model() {
     mesh.position.set(x, y, z);
     mesh.scale.set(w, h, 1);
     p.add(mesh);
+    return mesh;
+  }
+  // Custom surfaces (roof, seat fabric, crowd) share the same lifetime as a stop.
+  function surface(parent: T.Group, geometry: T.BufferGeometry, material: T.Material) {
+    const mesh = new T.Mesh(geometry, material);
+    mesh.userData.custom = true;
+    parent.add(mesh);
+    return mesh;
   }
   function bake() {
     const color = new T.Color();
@@ -135,6 +143,11 @@ export function model() {
   }
   function clear(root: T.Object3D) {
     root.traverse((obj) => {
+      if (obj instanceof T.Mesh && obj.userData.custom) {
+        obj.geometry.dispose();
+        obj.material.map?.dispose();
+        obj.material.dispose();
+      }
       if (obj instanceof T.InstancedMesh) obj.dispose();
     });
     root.clear();
@@ -150,6 +163,6 @@ export function model() {
     board.dispose();
     Object.values(geometries).forEach((g) => g.dispose());
   }
-  return { box, part, group, line, label, bake, clear, dispose };
+  return { surface, box, part, group, line, label, bake, clear, dispose };
 }
 export type Kit = ReturnType<typeof model>;
