@@ -1,0 +1,358 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { Mark, Monogram } from "../components/Marks";
+import { links } from "../work";
+import { soundscape } from "./audio";
+import { stops, Story } from "./stops";
+
+type Mode = "cover" | "playing" | "paused" | "stop";
+type Scene = ReturnType<typeof import("./scene").createScene>;
+function Transit({ train }: { train: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 32 32"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    >
+      {train ? null : <path d="M10 2h12l-6 4" />}
+      <rect x="6" y={train ? 3 : 6} width="20" height={train ? 21 : 18} rx="4" />
+      <path d="M6 16h20M16 7v9M11 24l-5 6m15-6 5 6M9 28h14" />
+      <path d="M11 20h1m8 0h1" strokeWidth="3" />
+    </svg>
+  );
+}
+
+export function Journey() {
+  const [mode, setMode] = useState<Mode>("cover");
+  const [index, setIndex] = useState(0);
+  const [graphics, setGraphics] = useState<"pending" | "live" | "static">("pending");
+  const [reduced, setReduced] = useState(false);
+  const [audio, setAudio] = useState(false);
+  const canvas = useRef<HTMLCanvasElement>(null),
+    heading = useRef<HTMLHeadingElement>(null),
+    pause = useRef<HTMLButtonElement>(null);
+  const meter = useRef<HTMLDivElement>(null);
+  const scene = useRef<Scene | null>(null),
+    sound = useRef<ReturnType<typeof soundscape> | null>(null);
+  const elapsed = useRef(0),
+    look = useRef(0),
+    drag = useRef<number | null>(null);
+  const stop = stops[index],
+    cover = mode === "cover",
+    playing = mode === "playing",
+    riding = playing || mode === "paused";
+  const live = graphics === "live",
+    animate = live && !reduced;
+  const last = index === stops.length - 1;
+  function go(i: number, ride = false) {
+    const next = i < 0 ? "cover" : ride && animate ? "playing" : "stop";
+    const hash = i < 0 ? "" : "#" + stops[i].key;
+    if (location.hash !== hash) history.pushState(null, "", location.pathname + location.search + hash);
+    elapsed.current = 0;
+    look.current = 0;
+    setIndex(Math.max(0, i));
+    setMode(next);
+  }
+  function toggleSound() {
+    if (sound.current) {
+      void sound.current.dispose();
+      sound.current = null;
+      setAudio(false);
+      return;
+    }
+    try {
+      sound.current = soundscape();
+      void sound.current.resume();
+      sound.current.ding();
+      setAudio(true);
+    } catch {
+      setAudio(false);
+    }
+  }
+  useEffect(() => {
+    const el = canvas.current!;
+    let active = true;
+    function restore() {
+      const i = stops.findIndex((s) => "#" + s.key === location.hash);
+      look.current = 0;
+      elapsed.current = 0;
+      setIndex(Math.max(0, i));
+      setMode(i < 0 ? "cover" : "stop");
+    }
+    const mq = matchMedia("(prefers-reduced-motion: reduce)");
+    function motion() {
+      setReduced(mq.matches);
+      if (mq.matches) setMode((m) => (m === "playing" || m === "paused" ? "stop" : m));
+    }
+    function lost() {
+      if (!active) return;
+      setGraphics("static");
+      setMode((m) => (m === "cover" ? m : "stop"));
+      scene.current?.dispose();
+      scene.current = null;
+      void sound.current?.dispose();
+      sound.current = null;
+      setAudio(false);
+    }
+    function visibility() {
+      if (document.hidden) setMode((m) => (m === "playing" ? "paused" : m));
+    }
+    restore();
+    motion();
+    window.addEventListener("hashchange", restore);
+    document.addEventListener("visibilitychange", visibility);
+    mq.addEventListener("change", motion);
+    el.addEventListener("webglcontextlost", lost);
+    if (el.getContext("webgl2", { alpha: true, antialias: true, powerPreference: "low-power" })) {
+      import("./scene")
+        .then(({ createScene }) => {
+          if (!active) return;
+          scene.current = createScene(el);
+          setGraphics("live");
+        })
+        .catch(lost);
+    } else lost();
+    return () => {
+      active = false;
+      window.removeEventListener("hashchange", restore);
+      document.removeEventListener("visibilitychange", visibility);
+      mq.removeEventListener("change", motion);
+      el.removeEventListener("webglcontextlost", lost);
+      scene.current?.dispose();
+      scene.current = null;
+      void sound.current?.dispose();
+      sound.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    if (mode === "stop") heading.current?.focus({ preventScroll: true });
+    if (mode === "playing") pause.current?.focus({ preventScroll: true });
+  }, [mode, index]);
+  useEffect(() => {
+    const engine = scene.current;
+    if (!live || !engine) return;
+    let frame = 0,
+      previous = performance.now();
+    function render() {
+      engine!.draw(riding ? elapsed.current : engine!.duration, look.current);
+      if (meter.current) meter.current.style.transform = "scaleX(" + elapsed.current / engine!.duration + ")";
+    }
+    function tick(now: number) {
+      const t = elapsed.current;
+      elapsed.current += Math.min(0.25, (now - previous) / 1000);
+      previous = now;
+      if (t < 4.25 && elapsed.current >= 4.25) {
+        sound.current?.moving(false);
+        sound.current?.ding();
+      }
+      if (elapsed.current >= engine!.duration) {
+        setMode("stop");
+        return;
+      }
+      render();
+      frame = requestAnimationFrame(tick);
+    }
+    const observer = new ResizeObserver(() => {
+      engine.resize();
+      render();
+    });
+    observer.observe(canvas.current!);
+    try {
+      engine.build(index, stop.name);
+      render();
+    } catch {
+      canvas.current?.dispatchEvent(new Event("webglcontextlost"));
+    }
+    if (playing) {
+      sound.current?.moving(elapsed.current < 4.25);
+      previous = performance.now();
+      frame = requestAnimationFrame(tick);
+    }
+    function keys(e: KeyboardEvent) {
+      if (riding && e.key === "Escape") setMode("stop");
+    }
+    window.addEventListener("keydown", keys);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      sound.current?.moving(false);
+      window.removeEventListener("keydown", keys);
+    };
+  }, [index, stop, live, riding, playing, audio]);
+  function pan(delta: number) {
+    look.current = Math.max(-1, Math.min(1, look.current + delta));
+    if (scene.current) scene.current.draw(scene.current.duration, look.current);
+  }
+  return (
+    <div className="railApp" data-mode={mode} data-render={graphics}>
+      <div className={"vista " + stop.key}>
+        <div className="skyline" aria-hidden="true" />
+        <canvas
+          ref={canvas}
+          role="img"
+          aria-label={
+            stop.view + (animate && !riding ? " Drag or use left and right arrows to look around." : "")
+          }
+          tabIndex={animate && !riding ? 0 : -1}
+          onKeyDown={(e) => {
+            if (animate && !riding && ["ArrowLeft", "ArrowRight"].includes(e.key)) {
+              e.preventDefault();
+              pan(e.key === "ArrowLeft" ? -0.25 : 0.25);
+            }
+          }}
+          onPointerDown={(e) => {
+            if (animate && !riding) {
+              drag.current = e.clientX;
+              e.currentTarget.setPointerCapture(e.pointerId);
+            }
+          }}
+          onPointerMove={(e) => {
+            if (drag.current !== null && animate && !riding) {
+              pan((drag.current - e.clientX) / 180);
+              drag.current = e.clientX;
+            }
+          }}
+          onLostPointerCapture={() => {
+            drag.current = null;
+          }}
+        />
+      </div>
+      <div className="railTop">
+        <Link prefetch={false} href="/" className="toPortfolio">
+          <Monogram /> Portfolio <Mark name="outbound" />
+        </Link>
+        <div>
+          {links.resume && <a href={links.resume}>Résumé</a>}
+          {(["github", "linkedin", "email"] as const).map((x) => (
+            <a
+              key={x}
+              href={links[x]}
+              aria-label={{ github: "GitHub", linkedin: "LinkedIn", email: "Email Alan" }[x]}
+            >
+              <Mark name={x} />
+            </a>
+          ))}
+          {animate && (
+            <button
+              className="bell"
+              onClick={toggleSound}
+              aria-pressed={audio}
+              aria-label="Ride sound"
+              title={audio ? "Mute" : "Enable sound"}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M3 9h4l5-4v14l-5-4H3Z" />
+                <path d={audio ? "M16 9q3 3 0 6m3-9q6 6 0 12" : "M16 10l5 5m0-5-5 5"} />
+              </svg>
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="railPanel">
+        {riding ? (
+          <div className="onboard">
+            <button
+              ref={pause}
+              onClick={() => setMode(playing ? "paused" : "playing")}
+              aria-label={playing ? "Pause ride" : "Resume ride"}
+            >
+              {playing ? "Ⅱ" : "▶"}
+            </button>
+            <span aria-live="polite">
+              {playing ? "Next stop" : "Paused"}
+              <strong>{stop.name}</strong>
+            </span>
+            <button onClick={() => go(index)}>
+              Skip ride <Mark name="right" />
+            </button>
+            <div ref={meter} aria-hidden="true" />
+          </div>
+        ) : (
+          <article className="ticket" key={cover ? "cover" : stop.key}>
+            <div className="ticketStub">
+              <Transit train={index === 1} />
+              {cover ? "All day pass" : stop.name}
+              <span>{cover ? "05 stops" : stop.time}</span>
+            </div>
+            <div className="ticketBody">
+              <h1 tabIndex={-1} ref={heading}>
+                {cover ? (
+                  <>
+                    Melbourne <br />
+                    by rail<span>.</span>
+                  </>
+                ) : (
+                  stop.title
+                )}
+              </h1>
+              {cover ? (
+                <p>Explore Alan Huang’s portfolio by tram and train, from morning to night.</p>
+              ) : (
+                <div className="stopStory">
+                  <Story index={index} />
+                </div>
+              )}
+            </div>
+            <div className="ticketFoot">
+              <button className="depart" onClick={() => go(cover ? 0 : last ? -1 : index + 1, true)}>
+                {cover
+                  ? graphics === "static" || reduced
+                    ? "Explore stops"
+                    : "Start journey"
+                  : last
+                    ? "Start over"
+                    : (animate ? "Ride to " : "Next · ") + stops[index + 1].short}
+                <Mark name="right" />
+              </button>
+              {!cover && animate && (
+                <button
+                  className="replay"
+                  title="Replay arrival"
+                  aria-label="Replay arrival"
+                  onClick={() => go(index, true)}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    stroke="currentColor"
+                    fill="none"
+                    strokeWidth="2"
+                  >
+                    <path d="M4 3v6h6M4 9a9 9 0 1 1-.4 5" />
+                  </svg>
+                </button>
+              )}
+            </div>
+          </article>
+        )}
+      </div>
+      <nav className="railMap" aria-label="Jump to a stop">
+        {stops.map((s, i) => (
+          <button
+            key={s.key}
+            aria-current={!cover && i === index ? "step" : undefined}
+            aria-label={s.name + ", " + s.title}
+            onClick={() => go(i)}
+          >
+            <span>{s.short}</span>
+            <small>{s.title}</small>
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}

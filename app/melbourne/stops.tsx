@@ -1,0 +1,132 @@
+import Link from "next/link";
+import { links, projects } from "../work";
+
+export const stops = [
+  {
+    name: "Flinders Street",
+    short: "Flinders",
+    time: "8:00 am",
+    title: "Alan Huang",
+    key: "flinders",
+    view: "The yellow entrance, clocks and copper dome of Flinders Street Station in the morning light.",
+  },
+  {
+    name: "Southern Cross",
+    short: "Southern Cross",
+    time: "11:00 am",
+    title: "ContractLens",
+    key: "southern-cross",
+    view: "A train platform under the rolling roof of Southern Cross Station.",
+  },
+  {
+    name: "Collins Street",
+    short: "Collins",
+    time: "3:00 pm",
+    title: "Selected work",
+    key: "collins",
+    view: "A green tram between the heritage buildings and office towers of Collins Street.",
+  },
+  {
+    name: "Yarra Park",
+    short: "MCG",
+    time: "7:00 pm",
+    title: "Open source",
+    key: "mcg",
+    view: "The floodlights come on at the Melbourne Cricket Ground at sunset.",
+  },
+  {
+    name: "Parliament",
+    short: "Parliament",
+    time: "9:00 pm",
+    title: "Get in touch",
+    key: "parliament",
+    view: "Warm light on the columns and steps of Parliament House at night.",
+  },
+];
+export function Story({ index }: { index: number }) {
+  switch (index) {
+    case 0:
+      return (
+        <>
+          <p>
+            I’m a full-stack developer in Melbourne. I build tools to find out which API changes actually
+            break your code.
+          </p>
+          <p>Australian citizen with full work rights.</p>
+          <div>
+            <a href={links.github}>GitHub ↗</a>
+            <a href={links.linkedin}>LinkedIn ↗</a>
+          </div>
+        </>
+      );
+    case 1:
+      return (
+        <>
+          <p>
+            Claude caught a second bug my plugin missed. I changed it to test one field at a time. Now it can
+            show both failing tests.
+          </p>
+          <details>
+            <summary>Try the price test</summary>
+            <label className="priceSwitch">
+              <input type="checkbox" /> Add quotes to the price
+              <code>
+                <span>89.99 → $89.99</span>
+                <span>“89.99” → TypeError</span>
+              </code>
+            </label>
+            <p>The app expects a number. Quotation marks turn it into text.</p>
+          </details>
+          <div>
+            <a href={links.demo}>Live demo ↗</a>
+            <Link prefetch={false} href="/#contractlens">
+              Experiment
+            </Link>
+            <a href={links.repo}>Code ↗</a>
+          </div>
+        </>
+      );
+    case 2:
+      return (
+        <>
+          {projects.map((p) => (
+            <details key={p.name}>
+              <summary>{p.name}</summary>
+              <p>
+                {p.intro} {p.detail}
+              </p>
+              {p.url && <a href={p.url}>{p.action} ↗</a>} {p.demo && <a href={p.demo}>Demo ↗</a>}
+            </details>
+          ))}
+        </>
+      );
+    case 3:
+      return (
+        <>
+          <p>
+            The copy button in o8 said “Copied” before the browser finished writing. I made it wait for
+            success and added six regression tests.
+          </p>
+          <p>The maintainers merged my fix.</p>
+          <a href={links.pr}>View o8 pull request &#35;3340 ↗</a>
+        </>
+      );
+    default:
+      return (
+        <>
+          <p>
+            I’m a self-taught developer looking for my first paid software role. I like building full-stack
+            tools and testing where AI helps.
+          </p>
+          <a href={links.email}>{links.email.replace("mailto:", "")}</a>
+          <div>
+            <a href={links.github}>GitHub ↗</a>
+            <a href={links.linkedin}>LinkedIn ↗</a>
+            <Link prefetch={false} href="/">
+              Portfolio
+            </Link>
+          </div>
+        </>
+      );
+  }
+}

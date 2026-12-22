@@ -1,0 +1,532 @@
+.journey {
+  color: var(--ink);
+  background: var(--ticket);
+  letter-spacing: var(--letter-text);
+  line-height: 1.45;
+}
+.journey :is(button, summary, label, a) {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.journey :focus-visible:not(h1) {
+  outline: 3px solid var(--focus);
+  outline-offset: var(--s1);
+}
+.journey h1:focus {
+  outline: none;
+}
+.railApp {
+  display: grid;
+  min-height: 100svh;
+  grid-template-rows: 1fr auto;
+  position: relative;
+  isolation: isolate;
+}
+.vista,
+.railTop,
+.railPanel {
+  grid-row: 1;
+  grid-column: 1;
+}
+.vista {
+  position: relative;
+  overflow: hidden;
+  background: var(--rail-sky);
+  z-index: -1;
+}
+.vista.collins,
+.vista.southern-cross {
+  background: var(--rail-day);
+}
+.vista.mcg {
+  background: var(--rail-glow), var(--rail-dusk);
+}
+.vista.parliament {
+  background: var(--rail-night);
+}
+.vista canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+}
+.vista canvas[tabindex="0"] {
+  cursor: grab;
+}
+.vista canvas[tabindex="0"]:active {
+  cursor: grabbing;
+}
+.journey .vista canvas:focus-visible {
+  outline-offset: calc(-1 * var(--s1));
+}
+.railApp:not([data-render="live"]) canvas {
+  visibility: hidden;
+}
+.railApp[data-render="live"] .skyline {
+  display: none;
+}
+.skyline {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 18%, var(--ink));
+  opacity: 0.65;
+  clip-path: polygon(
+    0 55%,
+    10% 55%,
+    10% 30%,
+    17% 30%,
+    17% 58%,
+    33% 58%,
+    33% 42%,
+    39% 42%,
+    39% 48%,
+    44% 48%,
+    44% 60%,
+    51% 60%,
+    51% 23%,
+    55% 18%,
+    59% 23%,
+    59% 60%,
+    65% 60%,
+    65% 31%,
+    70% 31%,
+    70% 8%,
+    71% 31%,
+    75% 31%,
+    75% 55%,
+    83% 55%,
+    83% 38%,
+    93% 38%,
+    93% 60%,
+    100% 60%,
+    100% 100%,
+    0 100%
+  );
+}
+.railTop,
+.railTop > *,
+.toPortfolio,
+.railTop > div > *,
+.ticketFoot,
+.ticketStub,
+.ticketFoot button,
+.onboard,
+.onboard button {
+  display: flex;
+  align-items: center;
+}
+.railTop {
+  align-self: start;
+  justify-content: space-between;
+  margin: var(--rail-gap);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.railTop > * {
+  background: var(--ticket);
+  border-radius: var(--round);
+  box-shadow: var(--rail-shadow);
+  padding-inline: var(--s2);
+  height: 3rem;
+}
+.railTop .toPortfolio {
+  gap: var(--s3);
+  padding-inline: var(--s4);
+}
+.toPortfolio .monogram {
+  width: 2.3rem;
+}
+.railTop > div > * {
+  justify-content: center;
+  min-width: 2.75rem;
+  height: 2.75rem;
+}
+.railTop svg,
+.ticketFoot svg,
+.onboard svg {
+  width: 1.25rem;
+}
+.railTop .outbound {
+  width: 1rem;
+}
+.railTop .bell {
+  border-left: 1px solid var(--rule);
+  height: 2.2rem;
+  margin-left: var(--s1);
+  padding-left: var(--s1);
+}
+.railTop > div > *:hover,
+.storyLink:hover {
+  color: var(--link);
+}
+.railPanel {
+  align-self: end;
+  margin: var(--rail-gap);
+  width: min(24rem, 36vw);
+  filter: drop-shadow(0 10px 20px rgb(var(--shadow) / 0.23));
+}
+.ticket {
+  border-radius: var(--s3);
+  background: var(--ticket);
+  position: relative;
+  mask:
+    radial-gradient(circle at 0 3.7rem, transparent 9px, black 10px) left/51% 100% no-repeat,
+    radial-gradient(circle at 100% 3.7rem, transparent 9px, black 10px) right/51% 100% no-repeat;
+}
+.ticketStub {
+  height: 3.7rem;
+  border-bottom: 2px dashed var(--rim);
+  gap: var(--s2);
+  margin-inline: var(--s4);
+  padding-inline: var(--s2);
+  font: 600 0.82rem var(--mono);
+  text-transform: uppercase;
+  letter-spacing: var(--letter-label);
+}
+.ticketStub svg {
+  width: 1.8rem;
+}
+.ticketStub span {
+  margin-left: auto;
+}
+.ticketBody {
+  padding: var(--s5) var(--s6) 0;
+  max-height: calc(100svh - var(--rail-map) - 14rem - 3 * var(--rail-gap));
+  min-height: 8rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.ticketBody h1,
+.plainRide :is(h1, h2) {
+  font-size: clamp(2rem, 3.45vw, 2.85rem);
+  font-weight: 650;
+  letter-spacing: var(--letter-display);
+  line-height: 1;
+}
+.railApp[data-mode="cover"] h1 {
+  font-size: clamp(2.7rem, 5.2vw, 4.1rem);
+  line-height: 0.95;
+}
+.ticketBody h1 span {
+  color: var(--accent);
+}
+.ticketBody > p {
+  margin-top: var(--s4);
+  font-size: 1.08rem;
+  max-width: 28ch;
+}
+.ticketFoot {
+  gap: var(--s2);
+  padding: var(--s5) var(--s6) var(--s6);
+}
+.ticketFoot button,
+.onboard button {
+  border-radius: var(--s2);
+  height: 3.2rem;
+  padding-inline: var(--s4);
+  justify-content: center;
+  font-weight: 620;
+  letter-spacing: var(--letter-text);
+}
+.ticketFoot .depart {
+  background: var(--accent);
+  color: var(--inset);
+  flex: 1;
+  justify-content: space-between;
+}
+.ticketFoot .replay {
+  border: 1px solid var(--rim);
+}
+.ticketFoot button:hover,
+.onboard button:hover,
+.toPortfolio:hover {
+  background: var(--ink);
+  color: var(--ticket);
+}
+.stopStory {
+  display: grid;
+  gap: var(--s3);
+  margin-top: var(--s4);
+}
+.stopStory a,
+.plainRide > a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: var(--s1);
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+}
+.stopStory a:hover,
+.plainRide > a:hover {
+  color: var(--link);
+}
+.stopStory > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
+}
+.stopStory details {
+  border-top: 1px solid var(--rule);
+  padding-top: var(--s2);
+}
+.stopStory summary {
+  font-weight: 600;
+  min-height: 1.8rem;
+}
+.stopStory details p {
+  margin-block: var(--s2);
+}
+.priceSwitch {
+  display: block;
+  padding: var(--s2);
+  background: var(--alt);
+}
+.priceSwitch input {
+  accent-color: var(--ink);
+}
+.priceSwitch code {
+  display: block;
+  font-family: var(--mono);
+  margin-top: var(--s2);
+}
+.priceSwitch:not(:has(:checked)) span + span,
+.priceSwitch:has(:checked) span:first-child {
+  display: none;
+}
+.railApp:is([data-mode="playing"], [data-mode="paused"]) .railPanel {
+  width: min(27rem, 90%);
+  justify-self: center;
+}
+.onboard {
+  background: var(--ticket);
+  padding: var(--s3);
+  gap: var(--s3);
+  border-radius: var(--s3);
+  overflow: hidden;
+  position: relative;
+}
+.onboard button {
+  height: 2.85rem;
+  gap: var(--s2);
+  font-size: 0.94rem;
+}
+.onboard button:first-child {
+  width: 2.85rem;
+  background: var(--ink);
+  color: var(--ticket);
+}
+.onboard button:last-of-type {
+  margin-left: auto;
+  background: var(--accent);
+  color: var(--inset);
+}
+.onboard > span {
+  font-size: 0.78rem;
+}
+.onboard strong {
+  display: block;
+  font-size: 1rem;
+}
+.onboard > div {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 0.25rem;
+  background: var(--accent);
+  transform-origin: left;
+}
+.railMap {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  min-height: var(--rail-map);
+  padding: var(--s4) var(--rail-gap);
+  background: var(--ticket);
+}
+.railMap button {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  position: relative;
+  font-weight: 630;
+  line-height: 1.24;
+}
+.railMap button::before {
+  content: "";
+  position: absolute;
+  top: 0.8rem;
+  width: 100%;
+  height: 5px;
+  left: 0;
+  background: var(--accent);
+}
+.railMap button:first-child::before {
+  left: 50%;
+  width: 50%;
+}
+.railMap button:last-child::before {
+  width: 50%;
+}
+.railMap span {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s3);
+  margin-top: var(--s1);
+}
+.railMap span::before {
+  content: "";
+  width: 1.44rem;
+  height: 1.44rem;
+  background: var(--ticket);
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+}
+.railMap :is([aria-current], button:hover) span::before {
+  box-shadow: inset 0 0 0 3px var(--ticket);
+  background: var(--ink);
+}
+.railMap small {
+  font-size: 0.84rem;
+  color: var(--sub);
+  font-weight: 450;
+  margin-top: var(--s1);
+}
+.plainRide {
+  max-width: 42rem;
+  margin: auto;
+  padding: var(--s8);
+}
+.plainRide section {
+  margin-top: var(--s10);
+}
+.plainRide h1 {
+  margin-bottom: var(--s4);
+}
+@media (scripting: none) {
+  .railApp {
+    display: none;
+  }
+}
+@media (max-width: 57rem) and (orientation: portrait), (max-width: 46rem) {
+  .railApp {
+    grid-template-rows: min(44svh, 110vw) 1fr auto;
+    background: var(--alt);
+  }
+  .railPanel,
+  .railApp:is([data-mode="playing"], [data-mode="paused"]) .railPanel {
+    grid-row: 2;
+    align-self: start;
+    width: min(33rem, 100% - var(--s6));
+    justify-self: center;
+    margin: calc(-1 * var(--s6)) 0 var(--s3);
+  }
+  .railTop {
+    margin: var(--s3);
+    font-size: 0.84rem;
+  }
+  .railTop .toPortfolio {
+    gap: var(--s2);
+    padding-inline: var(--s3);
+  }
+  .toPortfolio .monogram {
+    width: 1.65rem;
+  }
+  .railTop > div > * {
+    min-width: 2.35rem;
+  }
+  .railTop > * {
+    height: 2.7rem;
+    padding-inline: var(--s1);
+  }
+  .railTop .bell {
+    margin-left: 0;
+  }
+  .ticketBody {
+    max-height: none;
+    padding: var(--s4) var(--s5) 0;
+    min-height: auto;
+  }
+  .ticketStub {
+    font-size: 0.75rem;
+  }
+  .ticketFoot {
+    padding: var(--s4) var(--s5) var(--s5);
+  }
+  .ticketBody > p {
+    margin-top: var(--s3);
+    max-width: none;
+    font-size: 1rem;
+  }
+  .railApp[data-mode="cover"] h1 {
+    font-size: min(9.6vw, 3.1rem);
+  }
+  .ticketBody br {
+    display: none;
+  }
+  .ticketBody br + span {
+    display: inline;
+  }
+  .railMap {
+    padding: var(--s3) var(--s1);
+    min-height: 5rem;
+  }
+  .railMap span {
+    font-size: clamp(0.69rem, 3.1vw, 1rem);
+    gap: var(--s2);
+  }
+  .railMap small {
+    display: none;
+  }
+  .onboard {
+    gap: var(--s2);
+    padding: var(--s2);
+  }
+  .onboard button {
+    padding-inline: var(--s3);
+  }
+  .onboard strong {
+    font-size: 0.91rem;
+  }
+  .railApp:is([data-mode="playing"], [data-mode="paused"]) {
+    grid-template-rows: 1fr auto auto;
+  }
+}
+@media (max-height: 40rem) and (orientation: landscape) {
+  .railPanel {
+    width: min(23rem, 46vw);
+    margin-top: var(--s12);
+  }
+  .railTop {
+    margin: var(--s2);
+  }
+  .railTop > * {
+    height: 2.7rem;
+  }
+  .ticketStub {
+    display: none;
+  }
+  .ticket {
+    mask: none;
+  }
+  .ticketBody {
+    max-height: 37svh;
+    min-height: 0;
+    padding-top: var(--s3);
+  }
+  .railApp[data-mode="cover"] h1 {
+    font-size: 2rem;
+  }
+  .ticketFoot {
+    padding-block: var(--s3);
+  }
+  .railMap {
+    min-height: 4rem;
+    padding-block: var(--s2);
+  }
+  .railMap small {
+    display: none;
+  }
+}

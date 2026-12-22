@@ -155,3 +155,15 @@
     --lead: 1rem;
   }
 }
+
+.journey {
+  --ticket: #fff9e9;
+  --rail-gap: clamp(1rem, 3.3vw, 3.5rem);
+  --rail-map: 7.35rem;
+  --rail-sky: linear-gradient(#5197c9, #a5dcf6 32%, #ffe0b0 60%);
+  --rail-day: linear-gradient(#4594cf, #d7f1ff 46%, #ffe3ce 62%);
+  --rail-dusk: linear-gradient(#795999, #fa8f71 30%, #ffca80 49%, #933f57);
+  --rail-night: linear-gradient(#131839, #424d92 36%, #cb8191 63%);
+  --rail-shadow: 0 2px 3px rgb(25 17 12/0.14), 0 10px 40px rgb(25 17 12/0.21);
+  --rail-glow: radial-gradient(circle at 77% 30%, #fff7c7 0 3%, #ffce8877 3.2%, transparent 20%);
+}

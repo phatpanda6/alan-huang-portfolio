@@ -196,7 +196,12 @@ function OtherWork() {
           Selected work <span>03 / 04</span>
         </div>
         <div className="split">
-          <h2 id="more">More projects</h2>
+          <div>
+            <h2 id="more">More projects</h2>
+            <a className="inline" href="/melbourne">
+              Explore Melbourne <Mark name="right" />
+            </a>
+          </div>
           <div className="index-list">
             {projects.map((project) => (
               <details key={project.name}>
