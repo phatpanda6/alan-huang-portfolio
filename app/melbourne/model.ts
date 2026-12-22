@@ -1,8 +1,125 @@
 import * as T from "three";
 
 // Unit-sized parts share geometry. Static scenery is batched once per stop.
-export type Kind = "box" | "column" | "ball" | "rock" | "cone" | "cap" | "ring" | "arch" | "wedge";
+export type Kind =
+  | "box"
+  | "column"
+  | "ball"
+  | "rock"
+  | "cone"
+  | "cap"
+  | "ring"
+  | "arch"
+  | "wedge"
+  | "pill"
+  | "torso"
+  | "loop"
+  | "bead"
+  | "stub"
+  | "rod";
+const profile = (points: number[][]) => points.map(([x, y]) => new T.Vector2(x, y));
 export const pi = Math.PI;
+// A surface finish travels in the byte above a part's colour: BRICK | 0x984127.
+export const BRICK = 1 << 24,
+  STONE = 2 << 24,
+  GLASS = 3 << 24,
+  METAL = 4 << 24,
+  PAVE = 5 << 24,
+  PAINT = 6 << 24,
+  LEAF = 7 << 24;
+
+// Courses, slabs, grain and weathering are drawn in the shader from each part's
+// position, so they need no image downloads and never stretch with the part.
+function finishes(material: T.MeshStandardMaterial) {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+        attribute float finish;
+        varying float vFinish;
+        varying vec3 vSpot;
+        varying vec3 vFace;`,
+      )
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+        vFinish = finish;
+        mat3 span = mat3(instanceMatrix);
+        vec3 size = vec3(dot(span[0], span[0]), dot(span[1], span[1]), dot(span[2], span[2]));
+        vSpot = (instanceMatrix * vec4(position, 1.0)).xyz;
+        vFace = span * (normal / size);`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+        varying float vFinish;
+        varying vec3 vSpot;
+        varying vec3 vFace;
+        float hash2(vec2 p) {
+          p = fract(p * vec2(0.1031, 0.1137));
+          p += dot(p, p.yx + 33.33);
+          return fract((p.x + p.y) * p.x * 7.13);
+        }
+        float cloud(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash2(i), hash2(i + vec2(1, 0)), f.x),
+            mix(hash2(i + vec2(0, 1)), hash2(i + vec2(1, 1)), f.x), f.y);
+        }
+        // Returns joint strength in x and a random value for each block in y.
+        vec2 courses(vec2 p, vec2 block, float joint, float bond) {
+          vec2 q = p / block;
+          q.x += bond * mod(floor(q.y), 2.0);
+          vec2 e = min(fract(q), 1.0 - fract(q)) * block;
+          vec2 w = fwidth(p) + 0.0001;
+          vec2 g = 1.0 - smoothstep(vec2(joint) - w * 0.5, vec2(joint) + w * 0.5, e);
+          float fade = 1.0 - smoothstep(0.22, 0.6, max(w.x / block.x, w.y / block.y));
+          return vec2(max(g.x, g.y) * fade, mix(0.5, hash2(floor(q) + 3.7), fade));
+        }`,
+      )
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+        vec3 face = abs(normalize(vFace));
+        vec2 spot = face.y > 0.7 ? vSpot.xz : face.x > face.z ? vSpot.zy : vSpot.xy;
+        int kind = int(vFinish + 0.5);
+        float weather = cloud(spot * 0.55) * 0.6 + cloud(spot * 2.3) * 0.4;
+        float grainFade = 1.0 - smoothstep(0.01, 0.05, max(fwidth(spot.x), fwidth(spot.y)));
+        float grain = (cloud(spot * 46.0) - 0.5) * grainFade;
+        if (kind == 0) diffuseColor.rgb *= 0.95 + 0.08 * weather + 0.05 * grain;
+        else if (kind == 1) {
+          vec2 b = courses(spot, vec2(0.23, 0.08), 0.006, 0.5);
+          diffuseColor.rgb *= 0.78 + 0.36 * b.y + 0.1 * grain;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.33, 0.26), b.x * 0.62);
+          diffuseColor.rgb *= 0.86 + 0.24 * weather;
+        } else if (kind == 2) {
+          vec2 b = courses(spot, vec2(0.86, 0.4), 0.011, 0.5);
+          diffuseColor.rgb *= (0.93 + 0.1 * b.y + 0.12 * grain) * (0.84 + 0.25 * weather);
+          diffuseColor.rgb *= 1.0 - 0.34 * b.x;
+        } else if (kind == 5) {
+          vec2 b = courses(spot, vec2(0.9, 0.6), 0.007, 0.5);
+          diffuseColor.rgb *= (0.86 + 0.22 * b.y + 0.22 * grain) * (0.88 + 0.2 * weather);
+          diffuseColor.rgb *= 1.0 - 0.42 * b.x;
+        } else if (kind == 7) diffuseColor.rgb *= 0.62 + 0.75 * cloud(spot * 7.0);`,
+      )
+      .replace(
+        "#include <roughnessmap_fragment>",
+        `#include <roughnessmap_fragment>
+        if (kind == 3) roughnessFactor = 0.07;
+        else if (kind == 4) roughnessFactor = 0.3;
+        else if (kind == 5) roughnessFactor = 0.72 + 0.2 * grain;
+        else if (kind == 6) roughnessFactor = 0.26;`,
+      )
+      .replace(
+        "#include <metalnessmap_fragment>",
+        `#include <metalnessmap_fragment>
+        if (kind == 3) metalnessFactor = 0.72;
+        else if (kind == 4) metalnessFactor = 0.85;`,
+      );
+  };
+}
 export function randoms(seed: number) {
   return () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -12,7 +129,7 @@ export function randoms(seed: number) {
 export function model() {
   const geometries = {
     box: new T.BoxGeometry(),
-    column: new T.CylinderGeometry(0.5, 0.5, 1, 14),
+    column: new T.CylinderGeometry(0.5, 0.5, 1, 16),
     ball: new T.SphereGeometry(0.5, 18, 12),
     rock: new T.DodecahedronGeometry(0.53, 0),
     cone: new T.CylinderGeometry(0.04, 0.5, 1, 12),
@@ -20,12 +137,33 @@ export function model() {
     ring: new T.TorusGeometry(0.47, 0.03, 6, 24),
     arch: new T.TorusGeometry(0.47, 0.03, 6, 30, pi),
     wedge: new T.CylinderGeometry(0.5, 0.5, 1, 3),
+    pill: new T.CapsuleGeometry(0.5, 1, 6, 14).scale(1, 0.5, 1),
+    // A jacket from hem to collar, and the soft strap on a tram handle.
+    torso: new T.LatheGeometry(
+      profile([
+        [0, -0.5],
+        [0.4, -0.5],
+        [0.425, -0.42],
+        [0.4, -0.2],
+        [0.44, 0.06],
+        [0.5, 0.25],
+        [0.46, 0.38],
+        [0.3, 0.46],
+        [0.17, 0.5],
+        [0, 0.5],
+      ]),
+      24,
+    ),
+    loop: new T.TorusGeometry(0.42, 0.075, 8, 22),
+    // Low-detail forms for crowds and distant fittings.
+    bead: new T.SphereGeometry(0.5, 9, 7),
+    stub: new T.CylinderGeometry(0.42, 0.5, 1, 8),
+    rod: new T.CylinderGeometry(0.5, 0.5, 1, 8, 1, true),
   };
-  const solid = new T.MeshStandardMaterial({ roughness: 0.86, flatShading: true });
-  const light = new T.MeshBasicMaterial();
+  const solid = new T.MeshStandardMaterial({ roughness: 0.84 });
+  finishes(solid);
+  const light = new T.MeshBasicMaterial({ toneMapped: false });
   const buffers = new Map<T.Group, Map<T.BufferGeometry, Map<boolean, Array<[T.Matrix4, number]>>>>();
-  const textures = new Set<T.Texture>();
-  const labels = new Set<T.MeshBasicMaterial>();
   const board = new T.PlaneGeometry();
   const temp = new T.Object3D();
   const group = (parent: T.Object3D, x = 0, y = 0, z = 0) => {
@@ -82,7 +220,7 @@ export function model() {
     const e = new T.Euler().setFromQuaternion(
       new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), dir.clone().normalize()),
     );
-    part(p, "column", c, mid.x, mid.y, mid.z, width, dir.length(), width, e.x, e.y, e.z, lit);
+    part(p, width < 0.3 ? "rod" : "column", c, mid.x, mid.y, mid.z, width, dir.length(), width, e.x, e.y, e.z, lit);
   }
   function label(
     p: T.Group,
@@ -109,14 +247,43 @@ export function model() {
     const map = new T.CanvasTexture(el);
     map.colorSpace = T.SRGBColorSpace;
     map.anisotropy = 4;
-    textures.add(map);
-    const mat = new T.MeshBasicMaterial({ map });
-    labels.add(mat);
-    const mesh = new T.Mesh(board, mat);
+    const mesh = new T.Mesh(board, new T.MeshBasicMaterial({ map, toneMapped: false }));
+    mesh.userData.label = true;
     mesh.position.set(x, y, z);
     mesh.scale.set(w, h, 1);
     p.add(mesh);
     return mesh;
+  }
+  // A one-off form, such as a wall with an arched opening, in the shared finishes.
+  function shape(p: T.Group, c: number, geometry: T.BufferGeometry) {
+    const mesh = new T.InstancedMesh(geometry, solid, 1);
+    mesh.setMatrixAt(0, new T.Matrix4());
+    mesh.setColorAt(0, new T.Color(c & 0xffffff));
+    geometry.setAttribute("finish", new T.InstancedBufferAttribute(new Float32Array([c >>> 24]), 1));
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.userData.own = true;
+    p.add(mesh);
+    return mesh;
+  }
+  function wipe(mesh: T.Object3D) {
+    if (!(mesh instanceof T.Mesh)) return;
+    if (mesh.userData.own) {
+      mesh.geometry.dispose();
+      (mesh as T.InstancedMesh).dispose();
+      return;
+    }
+    if (mesh.userData.custom) mesh.geometry.dispose();
+    if (mesh.userData.custom || mesh.userData.label) {
+      mesh.material.map?.dispose();
+      mesh.material.dispose();
+    }
+    if (mesh instanceof T.InstancedMesh) {
+      // Leave the shared unit shape on the GPU and release this batch's finish.
+      mesh.geometry.index = null;
+      for (const name of ["position", "normal", "uv"]) mesh.geometry.deleteAttribute(name);
+      mesh.geometry.dispose();
+      mesh.dispose();
+    }
   }
   // Custom surfaces (roof, seat fabric, crowd) share the same lifetime as a stop.
   function surface(parent: T.Group, geometry: T.BufferGeometry, material: T.Material) {
@@ -130,32 +297,28 @@ export function model() {
     for (const [p, shapes] of buffers)
       for (const [geo, mats] of shapes)
         for (const [lit, list] of mats) {
-          const mesh = new T.InstancedMesh(geo, lit ? light : solid, list.length);
+          // Attributes are shared with the unit shape. Only the finish differs.
+          const shape = new T.BufferGeometry();
+          shape.index = geo.index;
+          for (const name of ["position", "normal", "uv"]) shape.setAttribute(name, geo.getAttribute(name));
+          const kinds = new Float32Array(list.length);
+          const mesh = new T.InstancedMesh(shape, lit ? light : solid, list.length);
           mesh.castShadow = !lit;
           mesh.receiveShadow = !lit;
           list.forEach(([matrix, c], i) => {
             mesh.setMatrixAt(i, matrix);
-            mesh.setColorAt(i, color.setHex(c));
+            mesh.setColorAt(i, color.setHex(c & 0xffffff));
+            kinds[i] = c >>> 24;
           });
+          shape.setAttribute("finish", new T.InstancedBufferAttribute(kinds, 1));
           p.add(mesh);
         }
     buffers.clear();
   }
   function clear(root: T.Object3D) {
-    root.traverse((obj) => {
-      if (obj instanceof T.Mesh && obj.userData.custom) {
-        obj.geometry.dispose();
-        obj.material.map?.dispose();
-        obj.material.dispose();
-      }
-      if (obj instanceof T.InstancedMesh) obj.dispose();
-    });
+    root.traverse(wipe);
+    root.removeFromParent();
     root.clear();
-    textures.forEach((t) => t.dispose());
-    textures.clear();
-    labels.forEach((m) => m.dispose());
-    labels.clear();
-    buffers.clear();
   }
   function dispose() {
     solid.dispose();
@@ -163,6 +326,6 @@ export function model() {
     board.dispose();
     Object.values(geometries).forEach((g) => g.dispose());
   }
-  return { surface, box, part, group, line, label, bake, clear, dispose };
+  return { geometries, solid, surface, shape, box, part, group, line, label, wipe, bake, clear, dispose };
 }
 export type Kit = ReturnType<typeof model>;

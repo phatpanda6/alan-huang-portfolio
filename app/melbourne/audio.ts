@@ -18,6 +18,28 @@ export function soundscape() {
   function moving(on: boolean) {
     output.gain.setTargetAtTime(on ? 0.35 : 0, ctx.currentTime, 0.12);
   }
+  // A stadium roar: the same noise through a higher, slowly swelling band.
+  const roar = ctx.createBufferSource(),
+    band = ctx.createBiquadFilter(),
+    swell = ctx.createOscillator(),
+    depth = ctx.createGain(),
+    stand = ctx.createGain();
+  roar.buffer = buffer;
+  roar.loop = true;
+  roar.playbackRate.value = 0.8;
+  band.type = "bandpass";
+  band.frequency.value = 720;
+  band.Q.value = 0.55;
+  swell.frequency.value = 0.13;
+  depth.gain.value = 240;
+  stand.gain.value = 0;
+  swell.connect(depth).connect(band.frequency);
+  roar.connect(band).connect(stand).connect(ctx.destination);
+  roar.start();
+  swell.start();
+  function crowd(level: number) {
+    stand.gain.setTargetAtTime(level * 0.12, ctx.currentTime, 0.35);
+  }
   function ding() {
     const start = ctx.currentTime;
     for (const [pitch, offset] of [
@@ -37,5 +59,5 @@ export function soundscape() {
       osc.stop(start + offset + 1.1);
     }
   }
-  return { moving, ding, resume: () => ctx.resume(), dispose: () => ctx.close() };
+  return { moving, crowd, ding, resume: () => ctx.resume(), dispose: () => ctx.close() };
 }

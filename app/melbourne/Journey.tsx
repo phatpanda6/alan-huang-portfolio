@@ -8,8 +8,9 @@ import { soundscape } from "./audio";
 import { stops, Still, Story } from "./stops";
 
 type Mode = "cover" | "playing" | "paused" | "stop";
-type Scene = ReturnType<typeof import("./scene").createScene>;
-function Transit({ train }: { train: boolean }) {
+type Engine = typeof import("./scene");
+type Scene = ReturnType<Engine["createScene"]> & Pick<Engine, "duration" | "boarding" | "cues" | "kickOff">;
+function Transit() {
   return (
     <svg
       viewBox="0 0 32 32"
@@ -20,8 +21,8 @@ function Transit({ train }: { train: boolean }) {
       strokeLinejoin="round"
       strokeLinecap="round"
     >
-      {train ? null : <path d="M10 2h12l-6 4" />}
-      <rect x="6" y={train ? 3 : 6} width="20" height={train ? 21 : 18} rx="4" />
+      <path d="M10 2h12l-6 4" />
+      <rect x="6" y="6" width="20" height="18" rx="4" />
       <path d="M6 16h20M16 7v9M11 24l-5 6m15-6 5 6M9 28h14" />
       <path d="M11 20h1m8 0h1" strokeWidth="3" />
     </svg>
@@ -126,9 +127,9 @@ export function Journey() {
       el.getContext("webgl2", { alpha: true, antialias: true, powerPreference: "low-power" })
     ) {
       import("./scene")
-        .then(({ createScene }) => {
+        .then(({ createScene, duration, boarding, cues, kickOff }) => {
           if (!active) return;
-          scene.current = createScene(el);
+          scene.current = { ...createScene(el), duration, boarding, cues, kickOff };
           setGraphics("live");
         })
         .catch(lost);
@@ -180,9 +181,15 @@ export function Journey() {
     if (!live || !engine) return;
     let frame = 0,
       previous = performance.now();
-    const { draw } = engine;
+    const { draw, cues } = engine;
+    const passed = (moment: number, t: number) => t < moment && elapsed.current >= moment;
     const duration = engine.duration(index);
     const start = startTime.current;
+    // The roar grows as he nears the seats and fades as he runs back out.
+    function cheering() {
+      if (index === 3) return !riding ? 1 : Math.max(0, Math.min(1, (elapsed.current - engine!.kickOff) / 7));
+      return index === 4 && riding ? Math.max(0, Math.min(1, (elapsed.current - start) / -9 + 1)) : 0;
+    }
     function render() {
       draw(index, stop.name, riding ? elapsed.current : duration, look.current, gameTime.current);
       if (meter.current)
@@ -201,15 +208,16 @@ export function Journey() {
         return;
       }
       elapsed.current += dt;
-      if (index === 3 && elapsed.current > 16) gameTime.current += dt;
-      if (t < -2.04 && elapsed.current >= -2.04) sound.current?.ding();
-      if (t < -1.4 && elapsed.current >= -1.4) sound.current?.moving(true);
-      if (t < 0 && elapsed.current >= 0) look.current = 0;
+      // The match plays on while he runs in, and again while he runs out.
+      if ((index === 3 && elapsed.current > engine!.kickOff) || (index === 4 && elapsed.current < 0))
+        gameTime.current += dt;
+      if (index && passed(cues.chime[index - 1], t)) sound.current?.ding();
+      if (passed(cues.depart, t)) sound.current?.moving(true);
+      if (passed(0, t)) look.current = 0;
+      sound.current?.crowd(cheering());
       previous = now;
-      if (t < 4.25 && elapsed.current >= 4.25) {
-        sound.current?.moving(false);
-        sound.current?.ding();
-      }
+      if (passed(cues.arrive - 0.4, t)) sound.current?.moving(false);
+      if (passed(cues.doors, t)) sound.current?.ding();
       if (elapsed.current >= duration) {
         setMode("stop");
         return;
@@ -229,21 +237,26 @@ export function Journey() {
       return;
     }
     if (playing || (index === 3 && !riding && !matchPaused && !reduced)) {
-      sound.current?.moving(playing && elapsed.current >= -1.4 && elapsed.current < 4.25);
+      sound.current?.moving(playing && elapsed.current >= cues.depart && elapsed.current < cues.arrive - 0.4);
+      sound.current?.crowd(cheering());
       previous = performance.now();
       frame = requestAnimationFrame(tick);
     }
+    // Have the next stop built before anyone asks to ride there.
+    const early = riding ? 0 : window.setTimeout(() => engine.ready(cover ? 0 : index + 1), 700);
     function keys(e: KeyboardEvent) {
       if (riding && e.key === "Escape") setMode("stop");
     }
     window.addEventListener("keydown", keys);
     return () => {
       cancelAnimationFrame(frame);
+      window.clearTimeout(early);
       observer.disconnect();
       sound.current?.moving(false);
+      sound.current?.crowd(0);
       window.removeEventListener("keydown", keys);
     };
-  }, [index, stop, live, riding, playing, audio, matchPaused, reduced]);
+  }, [index, stop, live, riding, playing, cover, audio, matchPaused, reduced]);
   function pan(delta: number) {
     look.current = Math.max(-1, Math.min(1, look.current + delta));
     if (scene.current)
@@ -344,7 +357,7 @@ export function Journey() {
         ) : (
           <article className="ticket" key={cover ? "cover" : stop.key}>
             <div className="ticketStub">
-              <Transit train={index === 1} />
+              <Transit />
               {cover ? "All day pass" : stop.name}
               <span>{cover ? "05 stops" : stop.time}</span>
             </div>
@@ -360,7 +373,7 @@ export function Journey() {
                 )}
               </h1>
               {cover ? (
-                <p>Explore Alan Huang’s portfolio by tram and train, from morning to night.</p>
+                <p>Explore Alan Huang’s portfolio by tram, from morning to night.</p>
               ) : (
                 <div className="stopStory">
                   <Story index={index} />
