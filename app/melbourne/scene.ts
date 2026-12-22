@@ -3,7 +3,7 @@ import { model } from "./model";
 import { landscape } from "./landmarks";
 import { vehicle } from "./carriage";
 import { passenger } from "./ride";
-import { plans } from "./route";
+import { plans } from "./plans";
 import { skies } from "./sky";
 
 const { PI, min, max, abs } = Math;
@@ -273,6 +273,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     const viewing = leaving ? 1 - blend(leg.leave + 0.1, leg.board.start + 0.9, t) : blend(leg.follow.end - 1.9, leg.end, t);
     const riding = leaving ? blend(leg.trail.end - 1.6, leg.trail.end, t) : 1 - blend(leg.walk.start - 0.5, leg.walk.start + 0.9, t);
     cam.position.x += viewing * look * (mobile ? 0.7 : 1.4);
+    cam.position.x += viewing * narrow;
     cam.position.z += viewing * narrow * 0.9;
     const aim = (p: T.Vector3) => p.clone().sub(cam.position).normalize();
     target.set(spot.x + x, 1.24, spot.z);

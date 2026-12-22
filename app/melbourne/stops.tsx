@@ -8,7 +8,7 @@ export const stops = [
     time: "8:00 am",
     title: "Alan Huang",
     key: "flinders",
-    view: "The corner of Flinders and Swanston streets, looking towards the station steps, clocks and dome.",
+    view: "The corner entrance of Flinders Street Station: the arch and row of clocks beneath a copper dome, with the brick wing running along Flinders Street.",
   },
   {
     name: "Southern Cross",
@@ -16,7 +16,7 @@ export const stops = [
     time: "11:00 am",
     title: "ContractLens",
     key: "southern-cross",
-    view: "Rows of trains and platforms beneath the undulating steel roof at Southern Cross.",
+    view: "From the Collins Street concourse at Southern Cross, trains line the platforms beneath the wave-shaped roof.",
   },
   {
     name: "Collins Street",
@@ -24,7 +24,7 @@ export const stops = [
     time: "3:00 pm",
     title: "Selected work",
     key: "collins",
-    view: "A green tram between the heritage buildings and office towers of Collins Street.",
+    view: "A modern green and white tram passes the heritage buildings of Collins Street.",
   },
   {
     name: "Yarra Park",

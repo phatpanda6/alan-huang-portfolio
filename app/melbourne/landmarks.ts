@@ -2,6 +2,7 @@ import { mcg } from "./mcg";
 import { flinders } from "./flinders";
 import { southern } from "./southern";
 import { tram } from "./carriage";
+import { people } from "./people";
 import * as T from "three";
 import { BRICK, GLASS, LEAF, METAL, PAINT, PAVE, STONE, type Kit, pi, randoms } from "./model";
 
@@ -92,7 +93,13 @@ export function landscape(k: Kit, world: T.Group, index: number) {
   // Paving, kerbs and parallel tracks
   // Bluestone paving. The oval sits below street level, so it stops at the gate.
   const edge = index === 0 ? 12.5 : index === 3 ? 2.4 : -44;
-  if (index !== 1) box(s, PAVE | (late ? 0x6b6870 : 0xa39c93), 0, -0.13, (edge + 52) / 2, 200, 0.25, 52 - edge);
+  const paving = PAVE | (late ? 0x6b6870 : index === 1 ? 0xb7b2a8 : 0xa39c93),
+    from = index === 1 ? 1.2 : edge;
+  box(s, paving, 0, -0.13, (from + 20.94) / 2, 200, 0.25, 20.94 - from);
+  box(s, paving, 0, -0.13, 38.2, 200, 0.25, 27.6);
+  // The track bed sits below the level platforms on either side.
+  box(s, late ? 0x2b2b31 : 0x5a5c5c, 0, -0.32, 22.7, 200, 0.2, 3.5);
+  for (const z of [21.9, 23.35]) box(s, METAL | 0x7d8284, 0, -0.2, z, 200, 0.05, 0.09);
   for (const z of [20.15, 20.46]) box(s, 0xe7b341, 0, 0.012, z, 76, 0.012, 0.18);
   if (index === 2 || index === 4) {
     box(s, late ? 0x313044 : 0x6a7073, 0, 0.013, 9, 90, 0.02, 5.8);
@@ -124,6 +131,11 @@ export function landscape(k: Kit, world: T.Group, index: number) {
     for (let i = 0; i < 5; i++) box(s, 0xb26942, x, 0.51, 14 + i * 0.115, 2.5, 0.09, 0.105);
     for (let i = 0; i < 3; i++) box(s, 0xab5a38, x, 0.69 + i * 0.14, 14, 2.5, 0.095, 0.09);
     for (const m of [-0.95, 0.95]) box(s, dark, x + m, 0.25, 14.2, 0.09, 0.5, 0.52);
+  }
+  if (index === 2 || index === 4) {
+    const person = people(k, 70 + index);
+    for (let i = 0; i < 22 && index === 2; i++) person(s, -14 + rng() * 34, 0, 2.6 + rng() * 2.6, (rng() < 0.5 ? 1 : -1) * (pi / 2), rng() < 0.7 ? "walk" : "stand");
+    if (index === 4) for (let i = 0; i < 12; i++) person(s, (rng() - 0.5) * 18, 0.92, 3.95, pi + rng() - 0.5, "stand");
   }
   if (index === 0) flinders(k, world);
   if (index === 1) southern(k, world);

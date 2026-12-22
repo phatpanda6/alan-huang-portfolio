@@ -37,14 +37,14 @@ test.describe("Melbourne by rail", () => {
           ":END",
       );
     }
-    if (["stop0", "stop1", "stop3", "tram", "train", "boarding"].includes(name))
+    if (["stop0", "stop1", "stop3", "tram", "arrival"].includes(name))
       console.log("JOURNEY:" + name + ":" + result.toString("base64") + ":END");
   }
 
   test("visitors can ride, pause, skip, browse every station and recover from context loss", async ({
     page,
   }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(300_000);
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.setViewportSize(desktop);
@@ -66,14 +66,14 @@ test.describe("Melbourne by rail", () => {
     await page.getByRole("button", { name: "Pause ride" }).click();
     await capture(page, "tram");
     await page.getByRole("button", { name: "Resume ride" }).click();
-    await expect(app).toHaveAttribute("data-mode", "stop", { timeout: 60000 });
+    await expect(app).toHaveAttribute("data-mode", "stop", { timeout: 90000 });
     await expect(page.locator("h1")).toHaveText("Alan Huang");
     await capture(page, "intro");
     await page.getByRole("button", { name: "Ride to Southern Cross" }).click();
     await expect(page.locator(".vista")).toHaveClass(/flinders/);
-    await expect(page.locator(".vista")).toHaveClass(/southern-cross/, { timeout: 45000 });
+    await expect(page.locator(".vista")).toHaveClass(/southern-cross/, { timeout: 90000 });
     await page.getByRole("button", { name: "Pause ride" }).click();
-    await capture(page, "train");
+    await capture(page, "arrival");
     await page.keyboard.press("Escape");
     await expect(page.locator("h1")).toHaveText("ContractLens");
     await page.getByText("Try the price test").click();

@@ -1,5 +1,5 @@
 import * as T from "three";
-import { BRICK, GLASS, METAL, PAINT, PAVE, STONE, type Kit, pi, randoms } from "./model";
+import { BRICK, GLASS, METAL, PAVE, STONE, type Kit, pi, randoms } from "./model";
 import { people } from "./people";
 import { tram } from "./carriage";
 
@@ -97,8 +97,8 @@ export function flinders(k: Kit, root: T.Group) {
       const a = (i * pi) / 4,
         ox = Math.sin(a),
         oz = Math.cos(a);
-      part(p, "ball", 0x6e8873, x + 0.93 * r * ox, y + 0.38 * r, z + 0.93 * r * oz, 0.34 * r, 0.4 * r, 0.34 * r, 0, a);
-      part(p, "column", 0x1c2522, x + 1.08 * r * ox, y + 0.38 * r, z + 1.08 * r * oz, 0.2 * r, 0.06 * r, 0.2 * r, pi / 2, 0, -a);
+      part(p, "ball", 0x6e8873, x + 0.93 * r * ox, y + 0.38 * r, z + 0.93 * r * oz, 0.22 * r, 0.26 * r, 0.26 * r, 0, a);
+      part(p, "column", 0x1c2522, x + 1.045 * r * ox, y + 0.38 * r, z + 1.045 * r * oz, 0.13 * r, 0.04 * r, 0.13 * r, pi / 2, 0, -a);
     }
     part(p, "column", 0x4b5a50, x, y + 1.04 * r, z, 0.3 * r, 0.16 * r, 0.3 * r);
     for (let i = 0; i < 6; i++)
@@ -246,12 +246,12 @@ export function flinders(k: Kit, root: T.Group) {
   part(s, "loop", trim, 0, 13.5, 0.24, 2.36, 2.36, 1.6);
   clock(s, 0, 13.5, 0.32, 1.72, 10, 9);
   // Attic and the great dome
-  part(s, "column", ashlar, 0, 13.6, -6.4, 12.8, 3.4, 12.8);
-  part(s, "column", trim, 0, 15.2, -6.4, 13.2, 0.3, 13.2);
-  dome(s, 0, 16.6, -6.4, 5.7);
-  line(s, 0xd8dad8, [0, 25.8, -6.4], [0, 29.4, -6.4], 0.07);
-  box(s, 0x1c2f6b, 0.85, 28.9, -6.4, 1.6, 0.8, 0.03);
-  box(s, 0xc8343c, 0.4, 29.12, -6.38, 0.66, 0.1, 0.03);
+  part(s, "column", ashlar, 0, 13.8, -6.4, 12.8, 3.8, 12.8);
+  part(s, "column", trim, 0, 15.6, -6.4, 13.2, 0.3, 13.2);
+  dome(s, 0, 17.1, -6.4, 5.9);
+  line(s, 0xd8dad8, [0, 26.6, -6.4], [0, 30.2, -6.4], 0.07);
+  box(s, 0x1c2f6b, 0.85, 29.7, -6.4, 1.6, 0.8, 0.03);
+  box(s, 0xc8343c, 0.4, 29.92, -6.38, 0.66, 0.1, 0.03);
 
   // --- Angled brick bays either side ---------------------------------------
   function corner(p: T.Group, x: number, w: number) {
@@ -430,7 +430,7 @@ function ground(k: Kit, root: T.Group, station: T.Group) {
   for (const z of [11.9, -8.9]) box(root, 0xe6b83c, 3, -0.05 + (z < 0 ? 0.09 : 0.12), z, 4.6, 0.02, 0.6);
   // Signals, bollards, overhead and people
   for (const [x, z] of [
-    [-6.4, 12.9],
+    [-12.4, 12.9],
     [6.6, 12.9],
     [-9, -8],
     [13.4, -8.4],

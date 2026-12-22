@@ -67,7 +67,7 @@ export const plans: Plan[] = [
     ],
     speed: 3.5,
     jog: 1,
-    view: { eye: [-1.05, 2.5, -10.6], look: [1.5, -5.4, -60], fov: 66 },
+    view: { eye: [-1.45, 2.3, -11.7], look: [1.5, -5.4, -60], fov: 66 },
     gaze: -0.5,
   },
   {

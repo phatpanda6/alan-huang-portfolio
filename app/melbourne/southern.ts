@@ -214,7 +214,6 @@ export function southern(k: Kit, root: T.Group) {
     }
 
   // --- Street front and concourse -------------------------------------------
-  box(root, PAVE | 0xb7b2a8, 0, -0.13, 26.7, 200, 0.25, 51);
   box(root, STONE | 0x8f918f, 0, -0.45, 1.25, 150, 0.4, 0.5);
   box(root, STONE | 0x77797a, 0, (deck - 0.6) / 2, 1.6, 150, -deck, 0.3);
   for (const s of [-1, 1]) {

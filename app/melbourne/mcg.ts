@@ -1,5 +1,5 @@
 import * as T from "three";
-import { GLASS, METAL, type Kit, pi, randoms } from "./model";
+import { GLASS, METAL, PAINT, type Kit, pi, randoms } from "./model";
 
 // The ground, its stands and the outside wall are one model. The visitor runs
 // from the gate to a seat without the scenery being exchanged behind them.
@@ -175,6 +175,7 @@ export function mcg(k: Kit, root: T.Group) {
   // Everything the outside wall hides, switched on as he enters the gate.
   const inside = group(ground),
     near = group(root);
+  inside.userData.flat = near.userData.flat = true; // floodlit from every side: no sun shadows
 
   const field = surface(
     inside,
@@ -212,6 +213,8 @@ export function mcg(k: Kit, root: T.Group) {
           middle = Math.atan2(Math.sin(a + 0.024 - seat.angle), Math.cos(a + 0.024 - seat.angle));
         const block = Math.floor(i / 4) % 2;
         const dim = (level ? 0.62 : 0.86) * (0.92 + block * 0.08);
+        // Leave the mouth of the tunnel open.
+        if (level === 0 && row > 14 && Math.abs(middle) < 0.056) continue;
         // Tread and riser, then the row of people standing on the tread.
         quad(seats, p, q, around(a, d + tier.depth, y), around(b, d + tier.depth, y));
         quad(seats, around(a, d, y - tier.rise), around(b, d, y - tier.rise), p, q);
@@ -291,7 +294,7 @@ export function mcg(k: Kit, root: T.Group) {
   c.fillRect(0, 0, 2048, 64);
   c.font = "bold 46px Arial";
   c.textBaseline = "middle";
-  const words = ["OPEN SOURCE", "PULL REQUEST #3340", "MERGED", "SIX REGRESSION TESTS"];
+  const words = ["OPEN SOURCE", "PULL REQUEST \u00233340", "MERGED", "SIX REGRESSION TESTS"];
   words.forEach((text, i) => {
     c.fillStyle = ["rgb(255,255,255)", "rgb(255,190,60)", "rgb(120,240,150)", "rgb(255,255,255)"][i];
     c.fillText(text, 40 + [0, 460, 1080, 1390][i], 34);
@@ -306,9 +309,9 @@ export function mcg(k: Kit, root: T.Group) {
     const a = (i / steps) * 2 * pi,
       b = ((i + 1) / steps) * 2 * pi;
     quad(strip, around(a, 2.76, 0.1), around(b, 2.76, 0.1), around(a, 2.76, 1.12), around(b, 2.76, 1.12));
-    square(stripUv, (1 - i / steps) * 10, 0, (1 - (i + 1) / steps) * 10, 1);
+    square(stripUv, (i / steps) * 10, 0, ((i + 1) / steps) * 10, 1);
     quad(strip, around(a, 19.86, 14.9), around(b, 19.86, 14.9), around(a, 19.86, 16), around(b, 19.86, 16));
-    square(stripUv, (1 - i / steps) * 12, 0, (1 - (i + 1) / steps) * 12, 1);
+    square(stripUv, (i / steps) * 12, 0, ((i + 1) / steps) * 12, 1);
   }
   const ribbon = new T.MeshBasicMaterial({ map: boards, side: T.DoubleSide, toneMapped: false });
   surface(inside, mesh(strip, stripUv), ribbon);
@@ -379,7 +382,7 @@ export function mcg(k: Kit, root: T.Group) {
       base = standing ? 0.86 : 0.42;
     if (standing) for (const s of [-0.1, 0.1]) put("stub", 0x252b38, s, 0.44, s * 0.8, 0.17, 0.88, 0.19);
     else put("bead", 0x252b38, 0, 0.45, -0.2, 0.42, 0.22, 0.6);
-    put("torso", coat, 0, base + 0.28, 0, 0.48, 0.62, 0.3);
+    put("vest", coat, 0, base + 0.28, 0, 0.48, 0.62, 0.3);
     put("bead", skin, 0, base + 0.7, -0.012, 0.19, 0.24, 0.21);
     put("bead", pick([0x18120f, 0x3b291d, 0x6d4d2f, 0x8b8781, 0xa8824f]), 0, base + 0.735, 0.022, 0.21, 0.22, 0.215);
     const club = pick(teams);
@@ -388,7 +391,7 @@ export function mcg(k: Kit, root: T.Group) {
       if (rng() < 0.5) put("bead", 0xf2eee4, 0, base + 0.9, 0.01, 0.075, 0.07, 0.075);
     }
     if (rng() < 0.5) {
-      put("loop", club, 0, base + 0.575, 0, 0.27, 0.27, 0.6, pi / 2);
+      put("hoop", club, 0, base + 0.575, 0, 0.27, 0.27, 0.6, pi / 2);
       put("box", club, 0.08, base + 0.38, 0.15, 0.09, 0.36, 0.03);
       for (const j of [0.25, 0.37, 0.49]) put("box", 0xf2eee4, 0.08, base + j, 0.158, 0.092, 0.05, 0.028);
     }
@@ -406,25 +409,32 @@ export function mcg(k: Kit, root: T.Group) {
       z = seat.z + (d - seat.back) + 0.4,
       y = tiers[0].y + row * tiers[0].rise - seat.up;
     const wide = row > 14 ? 15 : 13;
-    if (row >= 18) box(near, concrete, 0, y - 0.4, z, 60, 0.8, 0.96);
+    const mouth = row > 14 ? 2.86 : aisle;
+    if (row > 14)
+      for (const side of [-1, 1]) {
+        const w = row > 17 ? 27 : 6;
+        box(near, concrete, side * (mouth + w / 2), y - 0.4, z, w, 0.8, 0.96);
+        // Side walls of the tunnel mouth step down with the rows.
+        if (row < 18) box(near, PAINT | 0xc9c5be, side * 2.6, y / 2 + 0.12, z - 0.1, 0.5, y + 0.6, 0.97);
+      }
     for (const side of [-1, 1])
       for (let n = 0; n * 0.56 < wide; n++) {
-        const x = side * (aisle + 0.35 + n * 0.56),
+        const x = side * (mouth + 0.35 + n * 0.56),
           // Follow the gentle curve of the boundary.
           bend = z - 0.0062 * x * x;
         box(near, 0x24454e, x, y + 0.4, bend + 0.02, 0.47, 0.06, 0.4);
         box(near, 0x24454e, x, y + 0.63, bend + 0.24, 0.47, 0.44, 0.05);
-        const blocks = row >= 17 && n * 0.56 < 3 + (row - 17) * 0.8;
+        const blocks = row >= 17 && n * 0.56 < 1.9 + (row - 17) * 0.8;
         if (rng() > 0.05 && !blocks) fan(near, x, y, bend, (rng() - 0.5) * 0.35, rng() < 0.14);
       }
     // Steps down the aisle, with yellow nosings.
-    if (row < 17)
+    if (row < 15)
       for (const half of [0, 1]) {
         box(near, concrete, 0, y - 0.32 + half * 0.31, z - 0.24 + half * 0.47, aisle * 2, 0.64, 0.48);
         box(near, 0xe5b32a, 0, y + 0.005 + half * 0.31, z - 0.46 + half * 0.47, aisle * 2, 0.012, 0.055);
       }
   }
-  box(near, concrete, 0, -0.16, seat.z + 1.9, aisle * 2, 0.32, 5.6);
+  box(near, concrete, 0, -0.16, seat.z + 1.9, 5.3, 0.32, 5.6);
   // A rail across the landing keeps him, and the camera, in the aisle.
   for (const x of [-1.62, -0.55, 0.55, 1.62]) part(near, "column", steel, x, 0.5, seat.z - 0.95, 0.05, 1, 0.05);
   for (const y of [0.36, 0.7, 1.02]) line(near, steel, [-1.64, y, seat.z - 0.95], [1.64, y, seat.z - 0.95], 0.05);
@@ -434,7 +444,7 @@ export function mcg(k: Kit, root: T.Group) {
   return (time: number, run: number) => {
     inside.visible = near.visible = run > 0.001;
     clock.value = time;
-    boards.offset.x = -time * 0.035;
+    boards.offset.x = time * 0.035;
     if (run > 0) play(time);
   };
 }
@@ -485,7 +495,7 @@ function gate(
     part(ground, "box", 0xeef0f1, r.x, r.y, r.z, next, 0.3, 12, -0.12, turn);
   }
   // Gate and the concourse he runs through.
-  const wall = 0x7b7672;
+  const wall = PAINT | 0xc9c5be;
   for (const side of [-1, 1]) {
     box(root, wall, side * 3.35, 2.1, 2.9, 2.5, 4.2, 2);
     box(root, wall, side * 2.6, 2, -4.1, 0.5, 4, 13);
@@ -500,14 +510,15 @@ function gate(
       box(root, 0x6ff09a, side * x, 1.05, 5.5, 0.16, 0.02, 0.2, true);
     }
   }
-  box(root, 0x57534f, 0, 4.1, -4, 5.6, 0.3, 13.4);
+  box(root, 0xa9a59e, 0, 4.1, -4, 5.6, 0.3, 13.4);
+  box(root, PAINT | 0x1c3a5e, 0, 4.1, -10.72, 5.7, 0.5, 0.1);
   for (let i = 0; i < 4; i++) box(root, 0xfff3d8, 0, 3.93, 0.4 - i * 3.1, 2.2, 0.05, 0.24, true);
   box(root, 0x8d8a86, 0, -0.02, -4, 5.3, 0.06, 14);
-  box(root, dark, 0, 5.15, 4.1, 9.4, 1.7, 0.5);
-  label(root, "GATE 3", 0, 5.15, 4.37, 9.1, 1.42, "rgb(23,33,46)", "white");
-  label(root, "MELBOURNE CRICKET GROUND", 0, 7.35, 5.2, 13.6, 1.05, "rgb(236,233,224)", "rgb(26,44,74)");
-  box(root, 0xeceae2, 0, 7.35, 5, 14, 1.3, 0.35);
-  for (const x of [-6.4, 6.4]) line(root, steel, [x, 6.8, 5], [x, 5.4, 3], 0.12);
+  box(root, dark, 0, 4.98, 6.7, 8.2, 1.3, 0.3);
+  label(root, "GATE 3", 0, 4.98, 6.86, 7.9, 1.1, "rgb(23,33,46)", "white");
+  label(root, "MELBOURNE CRICKET GROUND", 0, 6.5, 7.0, 15.4, 1.2, "rgb(236,233,224)", "rgb(26,44,74)");
+  box(root, 0xeceae2, 0, 6.5, 6.8, 15.8, 1.45, 0.35);
+  for (const x of [-7, -3.5, 3.5, 7]) line(root, steel, [x, 6.4, 6.7], [x, 6.4, 3], 0.12);
   for (const [x, z, turn, stands] of [
     [-3.6, 8.2, 0.2, 1], [-4.3, 8.6, -0.3, 1], [-5.6, 6.9, 0, 1], [3.3, 7.4, 0.1, 1], [4.1, 8.8, -0.4, 1],
     [5.4, 9.9, 0.6, 1], [6.1, 9.6, -0.7, 1], [-7.7, 10.6, -0.4, 1], [-8.5, 10.1, 0.9, 1], [2.9, 11.6, 0.1, 1],

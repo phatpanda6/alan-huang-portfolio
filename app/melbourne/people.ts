@@ -34,7 +34,7 @@ export function people({ part }: Kit, seed: number) {
         put("stub", trousers, s * 0.1, 0.46, -s * stride * 0.42, 0.17, 0.86, 0.19, s * stride);
         put("bead", 0x1b1a1a, s * 0.1, 0.05, -s * stride * 0.9 - 0.04, 0.12, 0.1, 0.28);
       }
-    put("torso", coat, 0, base + 0.28, 0, 0.47, 0.64, 0.29);
+    put("vest", coat, 0, base + 0.28, 0, 0.47, 0.64, 0.29);
     put("bead", skin, 0, base + 0.71, -0.012, 0.18, 0.24, 0.205);
     put("bead", pick(hairs), 0, base + 0.745, 0.024, 0.205, 0.22, 0.21);
     if (rng() < 0.3) put("bead", pick(hairs), 0, base + 0.6, 0.06, 0.2, 0.32, 0.14);

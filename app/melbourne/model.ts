@@ -16,7 +16,9 @@ export type Kind =
   | "loop"
   | "bead"
   | "stub"
-  | "rod";
+  | "rod"
+  | "vest"
+  | "hoop";
 const profile = (points: number[][]) => points.map(([x, y]) => new T.Vector2(x, y));
 export const pi = Math.PI;
 // A surface finish travels in the byte above a part's colour: BRICK | 0x984127.
@@ -156,7 +158,18 @@ export function model() {
     ),
     loop: new T.TorusGeometry(0.42, 0.075, 8, 22),
     // Low-detail forms for crowds and distant fittings.
-    bead: new T.SphereGeometry(0.5, 9, 7),
+    bead: new T.SphereGeometry(0.5, 8, 6),
+    vest: new T.LatheGeometry(
+      profile([
+        [0.4, -0.5],
+        [0.4, -0.15],
+        [0.5, 0.25],
+        [0.3, 0.45],
+        [0, 0.5],
+      ]),
+      10,
+    ),
+    hoop: new T.TorusGeometry(0.42, 0.075, 5, 12),
     stub: new T.CylinderGeometry(0.42, 0.5, 1, 8),
     rod: new T.CylinderGeometry(0.5, 0.5, 1, 8, 1, true),
   };
@@ -303,7 +316,7 @@ export function model() {
           for (const name of ["position", "normal", "uv"]) shape.setAttribute(name, geo.getAttribute(name));
           const kinds = new Float32Array(list.length);
           const mesh = new T.InstancedMesh(shape, lit ? light : solid, list.length);
-          mesh.castShadow = !lit;
+          mesh.castShadow = !lit && !p.userData.flat;
           mesh.receiveShadow = !lit;
           list.forEach(([matrix, c], i) => {
             mesh.setMatrixAt(i, matrix);
