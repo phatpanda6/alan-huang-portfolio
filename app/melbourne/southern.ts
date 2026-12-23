@@ -1,6 +1,5 @@
 import * as T from "three";
 import { GLASS, METAL, PAINT, PAVE, STONE, type Kit, pi, randoms } from "./model";
-import { people } from "./people";
 
 // Southern Cross from its Collins Street corner, drawn from photographs. The
 // concourse is at street level; platforms run away beneath the wave roof.
@@ -160,7 +159,7 @@ function noseShape() {
 export function southern(k: Kit, root: T.Group) {
   const { line, part, box, label, group, surface } = k,
     rng = randoms(235),
-    person = people(k, 51);
+    person = k.crowd.people(51);
 
   // --- Roof -----------------------------------------------------------------
   const lining = new T.MeshStandardMaterial({
@@ -296,7 +295,8 @@ export function southern(k: Kit, root: T.Group) {
       box(root, 0xb2312b, x + 1.3, deck + 0.95, z - 6, 0.9, 1.9, 0.8);
       box(root, 0xffe9c4, x + 1.3, deck + 1.2, z - 5.58, 0.62, 1.05, 0.03, true);
     }
-    for (let n = 0; n < 15; n++) person(root, x + (rng() - 0.5) * 5, deck, -6 - rng() * 44, rng() * 7, rng() < 0.5 ? "walk" : "stand");
+    for (let n = 0; n < 8; n++) person(root, x + (n % 2 ? 2.35 : -2.2) + rng() * 0.4, deck, -16 - rng() * 24, n % 3 ? 0 : pi, "walk", { range: 10 + rng() * 10 });
+    for (let n = 0; n < 8; n++) person(root, x + (rng() - 0.5) * 5, deck, -6 - rng() * 44, rng() * 7, rng() < 0.4 ? "phone" : "stand");
     for (const s of [-1, 1]) {
       const tx = x + s * 5.55;
       for (let n = 0; n < 100; n++) box(root, 0x3a3532, tx, bed + 0.04, 0.4 - n * 0.9, 2.5, 0.1, 0.26);
@@ -348,7 +348,10 @@ export function southern(k: Kit, root: T.Group) {
     const x = (rng() < 0.5 ? -1 : 1) * (1.5 + rng() * 8),
       z = i < 9 ? 14.4 + rng() * 2.6 : 2.4 + rng() * 5.6;
     if (Math.abs(x) < (z < 8 ? 5.6 : 2.6)) continue;
-    person(root, x, 0, z, rng() * 7, rng() < 0.6 ? "walk" : "stand");
+    // Walkers keep clear of the line he runs along.
+    const range = Math.min(7, 2 * (Math.abs(x) - (z < 8 ? 4.4 : 1.9)));
+    if (range > 2.5) person(root, x, 0, z, (rng() < 0.5 ? 1 : -1) * (pi / 2), "walk", { range });
+    else person(root, x, 0, z, rng() * 7, rng() < 0.4 ? "phone" : "stand");
   }
   // Daylight and city beyond the far end
   for (let i = -7; i <= 7; i++) {

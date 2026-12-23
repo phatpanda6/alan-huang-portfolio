@@ -1,6 +1,5 @@
 import * as T from "three";
 import { BRICK, GLASS, METAL, PAVE, STONE, type Kit, pi, randoms } from "./model";
-import { people } from "./people";
 import { tram } from "./carriage";
 
 // Flinders Street Station from the corner of Flinders and Swanston streets,
@@ -452,11 +451,13 @@ function ground(k: Kit, root: T.Group, station: T.Group) {
   for (const z of [8.2, 3.9]) line(root, 0x25292a, [-110, 6.1, z], [110, 6.1, z], 0.028);
   line(root, 0x25292a, [-26, 7.4, 11.8], [30, 7.4, -7.6], 0.026);
   line(root, 0x25292a, [30, 7.4, 11.8], [-26, 7.4, -7.6], 0.026);
-  const person = people(k, 8);
-  for (let i = 0; i < 40; i++) person(station, (rng() - 0.5) * 17, 0.05, 2.4 + rng() * 3.4, rng() * 7, rng() < 0.45 ? "walk" : "stand");
-  for (let i = 0; i < 9; i++) person(station, (rng() - 0.5) * 7, 0.85, -1.6 - rng() * 3, rng() < 0.5 ? 0 : pi, "walk");
-  for (let i = 0; i < 10; i++) person(station, i < 5 ? -6 - rng() * 8 : 7 + rng() * 9, 0.05, 1 - rng() * 2, rng() * 7, "walk");
-  for (let i = 0; i < 12; i++) person(root, 1.2 + rng() * 3.8, -0.1, 9.5 - i * 1.45, i % 2 ? 0.1 : pi, "walk");
+  const person = k.crowd.people(8);
+  const either = () => (rng() < 0.5 ? 1 : -1) * (pi / 2);
+  for (let i = 0; i < 22; i++) person(station, (rng() - 0.5) * 8, 0.05, 2.5 + rng() * 3.2, either(), "walk", { range: 9 + rng() * 5 });
+  for (let i = 0; i < 18; i++) person(station, (rng() - 0.5) * 17, 0.05, 2.4 + rng() * 3.4, rng() * 7, rng() < 0.35 ? "phone" : "stand");
+  for (let i = 0; i < 9; i++) person(station, (rng() - 0.5) * 6, 0.85, -2.4 - rng() * 2, rng() < 0.5 ? 0 : pi, "walk", { range: 3 + rng() });
+  for (let i = 0; i < 10; i++) person(station, i < 5 ? -10 : 11.5, 0.05, 1 - rng() * 2, either(), "walk", { range: 6 + rng() * 3 });
+  for (let i = 0; i < 12; i++) person(root, 1.3 + rng() * 3.6, -0.1, 1.6 + rng() * 2, i % 2 ? 0.06 : pi, "walk", { range: 12 + rng() * 3 });
   for (const [x, z] of [[-7.4, 13.8], [4.4, 13.4], [5.6, 13.9], [9, 14.2], [-9, 14.6]]) person(root, x, 0, z, rng() * 7, "stand");
   tram(k, root, "St Kilda", 33, -10.5, 0.57);
   tram(k, root, "Carlton", -27, 2.3);

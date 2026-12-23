@@ -24,7 +24,7 @@ export const stops = [
     time: "3:00 pm",
     title: "Selected work",
     key: "collins",
-    view: "A modern green and white tram passes the heritage buildings of Collins Street.",
+    view: "The Gothic row on Collins Street: the cream arches and red clock turret of the Olderfleet, striped brick fronts and the Rialto’s round tower, with taxis at the kerb and glass towers behind.",
   },
   {
     name: "Yarra Park",
@@ -40,7 +40,7 @@ export const stops = [
     time: "9:00 pm",
     title: "Get in touch",
     key: "parliament",
-    view: "Warm light on the columns and steps of Parliament House at night.",
+    view: "Parliament House at night: a lit colonnade between two stone pavilions, above a wide flight of steps lined with globe lamps.",
   },
 ];
 export function Still({ stop }: { stop: (typeof stops)[number] }) {

@@ -1,15 +1,12 @@
 import { mcg } from "./mcg";
 import { flinders } from "./flinders";
 import { southern } from "./southern";
-import { tram } from "./carriage";
-import { people } from "./people";
+import { collins } from "./collins";
+import { parliament, stairs } from "./parliament";
 import * as T from "three";
-import { BRICK, GLASS, LEAF, METAL, PAINT, PAVE, STONE, type Kit, pi, randoms } from "./model";
+import { GLASS, LEAF, METAL, PAINT, PAVE, STONE, type Kit, pi, randoms } from "./model";
 
-const cream = 0xffe0a0,
-  brick = 0xb05a33,
-  dark = 0x1b343c,
-  stone = 0xe2c596;
+const dark = 0x1b343c;
 
 export function landscape(k: Kit, world: T.Group, index: number) {
   const s = k.group(world, -5.35);
@@ -33,19 +30,21 @@ export function landscape(k: Kit, world: T.Group, index: number) {
       ? [0x152442, 0x213056, 0x363655]
       : dusk
         ? [0x362d40, 0x663947, 0x974633]
-        : [0x365f48, 0x729344, 0x99aa45, 0xc2b548];
+        : [0x4d7a3a, 0x6f9440, 0x86a84c, 0xa3b04e];
     // Branches under a loose crown of leaf clusters
-    for (let i = 0; i < 16; i++) {
+    const n = z > 20 ? 14 : 34;
+    for (let i = 0; i < n; i++) {
       const a = i * 2.4 + rng(),
-        out = h * (0.08 + 0.3 * Math.sqrt((i + 0.5) / 16)),
+        out = h * (0.05 + 0.33 * Math.sqrt((i + 0.5) / n)),
         dx = Math.cos(a) * out,
         dz = Math.sin(a) * out,
-        y = h * (1.02 - 0.42 * (out / (h * 0.38)) ** 2 + (rng() - 0.5) * 0.24);
-      if (i % 3 === 0) line(s, 0x57433c, [x, h * 0.36, z], [x + dx, y, z + dz], 0.09);
-      const w = h * (0.26 + rng() * 0.12);
-      part(s, "bead", LEAF | colors[i % colors.length], x + dx, y, z + dz, w, w * 0.78, w, rng(), rng() * 6, rng());
+        y = h * (1.06 - 0.5 * (out / (h * 0.38)) ** 2 + (rng() - 0.5) * 0.3);
+      if (i % 3 === 0) line(s, 0x6b5d50, [x, h * 0.4, z], [x + dx * 0.9, y - h * 0.04, z + dz * 0.9], 0.055);
+      const w = h * (z > 20 ? 0.36 : 0.25 + rng() * 0.1);
+      part(s, "leaves", LEAF | colors[i % colors.length], x + dx, y, z + dz, w, w * 0.8, w, rng() * 6, rng() * 6, rng());
     }
-    part(s, "column", 0x5d4b42, x, 0.25 * h, z, 0.26, h * 0.5, 0.26);
+    for (const [dx, dz] of [[0.12, 0.05], [-0.1, 0.08], [0.02, -0.12]]) line(s, 0x6b5d50, [x, h * 0.32, z], [x + dx * h, h * 0.72, z + dz * h], 0.12);
+    part(s, "column", 0x75675a, x, 0.25 * h, z, 0.26, h * 0.5, 0.26);
   }
   function tower(x: number, z: number, w: number, h: number, n: number) {
     const facade = [0x577786, 0x435670, 0x899695, 0x9c9487, 0x657883][n % 5];
@@ -77,12 +76,10 @@ export function landscape(k: Kit, world: T.Group, index: number) {
     box(s, GLASS | 0x5d97cb, -22, 36, -104, 14, 72, 14);
     box(s, GLASS | 0x86b8dd, -14, 29, -102, 8, 58, 10);
     box(s, PAINT | 0xd9a93f, -21, 70, -103.6, 11, 11, 14);
-  } else if (index !== 1 && index !== 3)
-    for (let i = 0; i < 32; i++) {
-      const x = (i - 15.5) * 4.1,
-        gap = Math.abs(x + 10) < 11 && index !== 2;
-      tower(x, -25 - rng() * 11, 3 + rng() * 5, 6 + rng() * (gap ? 5 : 27), i);
-    }
+  } else if (night) {
+    // The city keeps its distance from Parliament's skyline.
+    for (let i = 0; i < 12; i++) tower((i < 6 ? -34 : 26) - (i < 6 ? i : 6 - i) * 7, -26 - rng() * 14, 5 + rng() * 5, 14 + rng() * 22, i);
+  }
   // Buildings continue behind the camera for the return to the vehicle.
   for (let n = -9; n <= 9; n++) {
     tower(n * 6, 41 + rng() * 6, 5.2 + rng(), 6 + rng() * 14, n + 10);
@@ -126,21 +123,27 @@ export function landscape(k: Kit, world: T.Group, index: number) {
         part(s, "column", 0xf2cf7a, i * 2.5, 0.8, 12.5, 0.157, 0.07, 0.157);
       }
   if (index > 1 && index !== 3) for (const x of [-16, -6, 11, 19]) post(x, 5, 4.4);
-  if (index > 1) for (const x of [-23, -15, -10, 12, 18, 24]) tree(x, index === 3 ? 13 : 4, 4 + rng() * 3);
+  if (index > 1) for (const x of index === 2 ? [-24, -12.6, 18.5, 27] : index === 3 ? [-23, -15, -10, 12, 18, 24] : [-27, -22, 21, 26]) tree(x, index === 3 ? 13 : 5, (index === 3 ? 4 : 5) + rng() * 2);
   for (const x of [-5, 13]) {
     for (let i = 0; i < 5; i++) box(s, 0xb26942, x, 0.51, 14 + i * 0.115, 2.5, 0.09, 0.105);
     for (let i = 0; i < 3; i++) box(s, 0xab5a38, x, 0.69 + i * 0.14, 14, 2.5, 0.095, 0.09);
     for (const m of [-0.95, 0.95]) box(s, dark, x + m, 0.25, 14.2, 0.09, 0.5, 0.52);
   }
   if (index === 2 || index === 4) {
-    const person = people(k, 70 + index);
-    for (let i = 0; i < 22 && index === 2; i++) person(s, -14 + rng() * 34, 0, 2.6 + rng() * 2.6, (rng() < 0.5 ? 1 : -1) * (pi / 2), rng() < 0.7 ? "walk" : "stand");
-    if (index === 4) for (let i = 0; i < 12; i++) person(s, (rng() - 0.5) * 18, 0.92, 3.95, pi + rng() - 0.5, "stand");
+    const person = k.crowd.people(70 + index, 13);
+    const across = () => (rng() < 0.5 ? 1 : -1) * (pi / 2);
+    for (let i = 0; i < (index === 2 ? 20 : 8); i++)
+      person(world, -10 + rng() * 14, 0, (night ? 4.9 : 2.5) + rng() * (night ? 0.9 : 1.9), across(), "walk", { range: 14 + rng() * 20 });
+    for (let i = 0; i < 5; i++) person(world, -11 + rng() * 22, 0, night ? 5.3 : 2.4 + rng(), rng() * 7, rng() < 0.5 ? "phone" : "stand");
+    for (let i = 0; i < 14 && night; i++) {
+      const z = 3.6 - rng() * 7.4;
+      person(world, -3.4 + (rng() - 0.5) * 21, stairs(z), z, pi + rng() - 0.5, rng() < 0.3 ? "phone" : "stand");
+    }
   }
   if (index === 0) flinders(k, world);
   if (index === 1) southern(k, world);
-  if (index === 2) collins(k, s);
-  if (index === 4) parliament(k, s);
+  if (index === 2) collins(k, world);
+  if (index === 4) parliament(k, world);
   underpass(k, world);
   return index === 3 ? mcg(k, world) : undefined;
 }
@@ -174,63 +177,4 @@ function underpass({ box, part }: Kit, world: T.Group) {
       part(world, "column", METAL | 0x4b5157, x, 8, 22.9, 0.1, 9.8, 0.1, pi / 2);
     }
   }
-}
-
-function collins(k: Kit, s: T.Group) {
-  const { box, part } = k;
-  for (let i = -4; i <= 4; i++) {
-    const x = i * 7.3,
-      h = i ? 9 + Math.abs(i % 3) * 1.7 : 15;
-    box(s, i % 2 ? STONE | stone : BRICK | 0xa9694a, x, h / 2, -3, 7.27, h, 8);
-    for (let y = 1.8; y < h - 1; y += 2.8) {
-      for (const dx of [-2.35, 0, 2.35]) {
-        box(s, GLASS | 0x304658, x + dx, y, 1.07, 1.52, 2.1, 0.19);
-        box(s, stone, x + dx, y, 1.19, 0.085, 2.1, 0.13);
-        part(s, "arch", cream, x + dx, y + 0.58, 1.24, 1.95, 1.52, 2.5);
-        part(s, "column", cream, x + dx - 1.14, y, 1.24, 0.27, 2.76, 0.27);
-      }
-      box(s, cream, x, y + 1.35, 1.28, 7.32, 0.26, 0.79);
-    }
-    box(s, i % 2 ? dark : brick, x, 3.16, 1.9, 7.15, 0.4, 2.1);
-  }
-  for (const x of [-1.35, 1.35]) box(s, 0xffde86, x, 1.6, 0.44, 1.5, 3, 0.18);
-  tram(k, s, "Docklands", -9.6, 7.4);
-}
-function parliament({ box, part }: Kit, s: T.Group) {
-  const gold = 0xffd699;
-  box(s, stone, 0, 5, -4, 42, 10.4, 7);
-  for (let i = 0; i < 13; i++) box(s, 0xdbc6b4, 0, 0.09 + i * 0.15, 5.6 - i * 0.35, 22, 0.18, 0.37);
-  box(s, stone, 0, 1, 0, 35, 2, 3.3);
-  for (let i = -6; i <= 6; i++) {
-    const x = i * 2.43;
-    box(s, 0x412e2a, x, 4.46, -0.41, 1.55, 5, 0.3);
-    box(s, 0xffb561, x, 5.55, -0.24, 1.21, 2.16, 0.11, true);
-    for (let j = -1; j <= 1; j++) box(s, dark, x + j * 0.44, 5.55, -0.15, 0.058, 2.19, 0.05);
-  }
-  for (let i = -6; i < 6; i++) {
-    const x = (i + 0.5) * 2.43;
-    part(s, "column", gold, x, 5.7, 1.6, 0.84, 6.65, 0.84);
-    for (const y of [2.2, 2.51, 8.72, 9.04]) box(s, stone, x, y, 1.6, 1.31, 0.32, 1.34);
-    for (let j = -2; j <= 2; j++)
-      part(
-        s,
-        "column",
-        0xffe5a4,
-        x + Math.sin(j * 0.64) * 0.43,
-        5.6,
-        1.61 + Math.cos(j * 0.64) * 0.43,
-        0.075,
-        6.02,
-        0.075,
-      );
-  }
-  for (const [y, d] of [
-    [9.4, 0.48],
-    [9.96, 0.66],
-    [10.5, 0.37],
-    [10.89, 0.22],
-    [11.83, 0.2],
-  ])
-    box(s, stone, 0, y, 0, 32 + d * 2, d, 6 + d);
-  for (let i = -31; i <= 31; i++) part(s, "column", gold, i * 0.51, 11.39, 2.81, 0.22, 0.83, 0.22);
 }

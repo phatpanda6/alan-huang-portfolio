@@ -36,8 +36,9 @@ export function Journey() {
   const [reduced, setReduced] = useState(false);
   const formerHeight = useRef(0);
   const panel = useRef<HTMLDivElement>(null);
-  const [matchPaused, setMatchPaused] = useState(false);
+  const [held, setHeld] = useState(false);
   const gameTime = useRef(0),
+    life = useRef(0),
     startTime = useRef(0);
   const [audio, setAudio] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null),
@@ -64,7 +65,7 @@ export function Journey() {
     startTime.current = connect ? -connect.boarding(i) : 0;
     elapsed.current = startTime.current;
     if (!connect) look.current = 0;
-    setMatchPaused(false);
+    setHeld(false);
     if (next === "playing" && window.scrollY > 0) window.scrollTo({ top: 0, behavior: "instant" });
     setIndex(Math.max(0, i));
     setMode(next);
@@ -127,9 +128,10 @@ export function Journey() {
       el.getContext("webgl2", { alpha: true, antialias: true, powerPreference: "low-power" })
     ) {
       import("./scene")
-        .then(({ createScene, duration, boarding, cues, kickOff }) => {
-          if (!active) return;
-          scene.current = { ...createScene(el), duration, boarding, cues, kickOff };
+        .then(async ({ createScene, loadCast, duration, boarding, cues, kickOff }) => {
+          const cast = await loadCast();
+          if (!active) return cast.dispose();
+          scene.current = { ...createScene(el, cast), duration, boarding, cues, kickOff };
           setGraphics("live");
         })
         .catch(lost);
@@ -191,23 +193,27 @@ export function Journey() {
       return index === 4 && riding ? Math.max(0, Math.min(1, (elapsed.current - start) / -9 + 1)) : 0;
     }
     function render() {
-      draw(index, stop.name, riding ? elapsed.current : duration, look.current, gameTime.current);
+      draw(index, stop.name, riding ? elapsed.current : duration, look.current, gameTime.current, life.current);
       if (meter.current)
         meter.current.style.transform = "scaleX(" + (elapsed.current - start) / (duration - start) + ")";
     }
     function tick(now: number) {
+      // The scene is gone once the browser drops its graphics context.
+      if (scene.current !== engine) return;
       const t = elapsed.current;
       const dt = Math.max(0, Math.min(0.25, (now - previous) / 1000));
       if (!riding) {
         if (dt >= 1 / 30) {
           previous = now;
-          gameTime.current += dt;
+          life.current += dt;
+          if (index === 3) gameTime.current += dt;
           render();
         }
         frame = requestAnimationFrame(tick);
         return;
       }
       elapsed.current += dt;
+      life.current += dt;
       // The match plays on while he runs in, and again while he runs out.
       if ((index === 3 && elapsed.current > engine!.kickOff) || (index === 4 && elapsed.current < 0))
         gameTime.current += dt;
@@ -226,6 +232,7 @@ export function Journey() {
       frame = requestAnimationFrame(tick);
     }
     const observer = new ResizeObserver(() => {
+      if (scene.current !== engine) return;
       engine.resize();
       render();
     });
@@ -236,7 +243,7 @@ export function Journey() {
       canvas.current?.dispatchEvent(new Event("webglcontextlost"));
       return;
     }
-    if (playing || (index === 3 && !riding && !matchPaused && !reduced)) {
+    if (playing || (!cover && !riding && !held && !reduced)) {
       sound.current?.moving(playing && elapsed.current >= cues.depart && elapsed.current < cues.arrive - 0.4);
       sound.current?.crowd(cheering());
       previous = performance.now();
@@ -256,11 +263,11 @@ export function Journey() {
       sound.current?.crowd(0);
       window.removeEventListener("keydown", keys);
     };
-  }, [index, stop, live, riding, playing, cover, audio, matchPaused, reduced]);
+  }, [index, stop, live, riding, playing, cover, audio, held, reduced]);
   function pan(delta: number) {
     look.current = Math.max(-1, Math.min(1, look.current + delta));
     if (scene.current)
-      scene.current.draw(index, stop.name, scene.current.duration(index), look.current, gameTime.current);
+      scene.current.draw(index, stop.name, scene.current.duration(index), look.current, gameTime.current, life.current);
   }
   return (
     <div className="railApp" data-mode={mode} data-render={graphics}>
@@ -377,9 +384,9 @@ export function Journey() {
               ) : (
                 <div className="stopStory">
                   <Story index={index} />
-                  {index === 3 && animate && (
-                    <button className="matchToggle" onClick={() => setMatchPaused((v) => !v)}>
-                      {matchPaused ? "▶ Resume match" : "Ⅱ Pause match"}
+                  {animate && (
+                    <button className="matchToggle" onClick={() => setHeld((v) => !v)}>
+                      {(held ? "▶ Resume " : "Ⅱ Pause ") + (index === 3 ? "match" : "street")}
                     </button>
                   )}
                 </div>

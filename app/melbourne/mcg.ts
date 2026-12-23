@@ -365,43 +365,20 @@ export function mcg(k: Kit, root: T.Group) {
       part(inside, "column", teams[side > 0 ? 0 : 1], x, 1.2, z, 0.52, 2.4, 0.52);
     }
 
-  // Supporters close enough to have shoulders, scarves and beanies.
-  const coats = [0x20242e, 0x313c4c, 0x4d5159, 0x2f4138, 0x7d7468, teams[0], teams[0], teams[1], teams[1], teams[1]];
-  const skins = [0xdda985, 0xc98f68, 0x9b6846, 0xe9bd9c, 0x6d4830];
+  // Supporters in club scarves and beanies, less detailed further from the aisle.
+  const seated = k.crowd.people(23),
+    coats = [0x20242e, 0x313c4c, 0x4d5159, 0x2f4138, 0x7d7468, teams[0], teams[0], teams[1], teams[1], teams[1]];
   const pick = (list: number[]) => list[Math.floor(rng() * list.length)];
-  function fan(p: T.Group, x: number, y: number, z: number, turn: number, standing: boolean) {
-    const g = new T.Object3D();
-    g.position.set(x, y, z);
-    g.rotation.y = turn;
-    const put = (kind: Parameters<Kit["part"]>[1], c: number, lx: number, ly: number, lz: number, w: number, h: number, d: number, rx = 0, rz = 0) => {
-      const v = new T.Vector3(lx, ly, lz).applyEuler(g.rotation).add(g.position);
-      part(p, kind, c, v.x, v.y, v.z, w, h, d, rx, turn, rz);
-    };
-    const coat = pick(coats),
-      skin = pick(skins),
-      base = standing ? 0.86 : 0.42;
-    if (standing) for (const s of [-0.1, 0.1]) put("stub", 0x252b38, s, 0.44, s * 0.8, 0.17, 0.88, 0.19);
-    else put("bead", 0x252b38, 0, 0.45, -0.2, 0.42, 0.22, 0.6);
-    put("vest", coat, 0, base + 0.28, 0, 0.48, 0.62, 0.3);
-    put("bead", skin, 0, base + 0.7, -0.012, 0.19, 0.24, 0.21);
-    put("bead", pick([0x18120f, 0x3b291d, 0x6d4d2f, 0x8b8781, 0xa8824f]), 0, base + 0.735, 0.022, 0.21, 0.22, 0.215);
-    const club = pick(teams);
-    if (rng() < 0.42) {
-      put("bead", club, 0, base + 0.785, 0.008, 0.225, 0.2, 0.235);
-      if (rng() < 0.5) put("bead", 0xf2eee4, 0, base + 0.9, 0.01, 0.075, 0.07, 0.075);
-    }
-    if (rng() < 0.5) {
-      put("hoop", club, 0, base + 0.575, 0, 0.27, 0.27, 0.6, pi / 2);
-      put("box", club, 0.08, base + 0.38, 0.15, 0.09, 0.36, 0.03);
-      for (const j of [0.25, 0.37, 0.49]) put("box", 0xf2eee4, 0.08, base + j, 0.158, 0.092, 0.05, 0.028);
-    }
-    const up = rng() < 0.16;
-    for (const s of [-1, 1]) {
-      if (up) {
-        put("stub", coat, s * 0.27, base + 0.7, -0.03, 0.11, 0.46, 0.12, 0, s * -0.18);
-        put("bead", skin, s * 0.31, base + 0.96, -0.03, 0.09, 0.12, 0.09);
-      } else put("stub", coat, s * 0.245, base + 0.24, -0.05, 0.12, 0.5, 0.14, 0.3, s * 0.08);
-    }
+  function fan(p: T.Group, x: number, y: number, z: number, turn: number, standing: boolean, level = 0) {
+    const club = pick(teams),
+      up = rng() < 0.14;
+    const pose = standing ? (up ? "cheer" : rng() < 0.2 ? "phone" : "stand") : up ? "roar" : "sit";
+    seated(p, x, y, z, turn, pose, {
+      level,
+      tint: pick(coats),
+      beanie: rng() < 0.32 ? club : undefined,
+      scarf: rng() < 0.5 ? club : undefined,
+    });
   }
   const aisle = 1.7;
   for (let row = 7; row < 21; row++) {
@@ -425,7 +402,8 @@ export function mcg(k: Kit, root: T.Group) {
         box(near, 0x24454e, x, y + 0.4, bend + 0.02, 0.47, 0.06, 0.4);
         box(near, 0x24454e, x, y + 0.63, bend + 0.24, 0.47, 0.44, 0.05);
         const blocks = row >= 17 && n * 0.56 < 1.9 + (row - 17) * 0.8;
-        if (rng() > 0.05 && !blocks) fan(near, x, y, bend, (rng() - 0.5) * 0.35, rng() < 0.14);
+        const away = Math.hypot(x, y - 1.6, bend - seat.z);
+        if (rng() > 0.05 && !blocks) fan(near, x, y, bend, (rng() - 0.5) * 0.35, rng() < 0.14, away < 4.2 ? 0 : away < 7.5 ? 1 : 2);
       }
     // Steps down the aisle, with yellow nosings.
     if (row < 15)
@@ -579,36 +557,11 @@ function match(k: Kit, inside: T.Group) {
     const gap = 1.1 + (i % 5) * 0.55;
     return to.set(x / total + Math.cos(p.off) * gap + Math.sin(time * 0.5 + p.off) * 0.9, 0, z / total + Math.sin(p.off) * gap + Math.cos(time * 0.43 + p.off) * 0.9);
   }
-  const { bead, pill, torso, box } = k.geometries;
-  // Shape, colour (0 = club, 1 = shorts), size, joint and offset below it.
-  type Limb = [T.BufferGeometry, number, number[], number[], number[], number];
-  const skin = 0xb98260;
-  const limbs: Limb[] = [
-    [torso, 0, [0.52, 0.72, 0.34], [0, 1.24, 0], [0, 0, 0], 0],
-    [box, 0xf3f0e6, [0.47, 0.11, 0.35], [0, 1.3, 0], [0, 0, 0], 0],
-    [pill, 1, [0.46, 0.36, 0.33], [0, 0.9, 0], [0, 0, 0], 0],
-    [bead, skin, [0.25, 0.3, 0.27], [0, 1.77, -0.02], [0, 0, 0], 0],
-    [bead, 0x2a1d15, [0.265, 0.24, 0.27], [0, 1.83, 0.02], [0, 0, 0], 0],
-  ];
-  for (const s of [-1, 1]) {
-    limbs.push([pill, skin, [0.12, 0.62, 0.13], [s * 0.31, 1.5, 0], [0, -0.28, -0.03], -s]);
-    limbs.push([pill, skin, [0.18, 0.52, 0.19], [s * 0.13, 0.88, 0], [0, -0.24, 0], s]);
-    limbs.push([pill, 0, [0.14, 0.46, 0.15], [s * 0.13, 0.88, 0], [0, -0.64, 0.02], s]);
-    limbs.push([bead, 0xf4f4f0, [0.13, 0.11, 0.3], [s * 0.13, 0.88, 0], [0, -0.85, -0.06], s]);
-  }
-  const material = new T.MeshLambertMaterial({ emissive: 0xffffff, emissiveIntensity: 0.05 });
-  const colour = new T.Color();
-  const parts = limbs.map(([shape, c]) => {
-    const mesh = new T.InstancedMesh(shape.clone(), material.clone(), 37);
-    squad.forEach(({ team }, i) =>
-      mesh.setColorAt(i, colour.setHex(c === 0 ? (team === 2 ? 0xd9e23c : teams[team]) : c === 1 ? (team === 0 ? 0xf2efe6 : 0x16213d) : c)),
-    );
-    mesh.frustumCulled = false;
-    mesh.userData.custom = true;
-    inside.add(mesh);
-    return mesh;
-  });
-  const ball = new T.Mesh(bead.clone(), new T.MeshLambertMaterial({ color: 0xf5c518, emissive: 0x6b5200 }));
+  const players = k.crowd.squad(
+    inside,
+    squad.map(({ team }) => (team === 2 ? 0xd9e23c : teams[team])),
+  );
+  const ball = new T.Mesh(k.geometries.bead.clone(), new T.MeshLambertMaterial({ color: 0xf5c518, emissive: 0x6b5200 }));
   ball.scale.set(0.36, 0.56, 0.36);
   ball.userData.custom = true;
   inside.add(ball);
@@ -623,10 +576,8 @@ function match(k: Kit, inside: T.Group) {
   const here = new T.Vector3(),
     was = new T.Vector3(),
     root = new T.Object3D(),
-    joint = new T.Object3D(),
-    leaf = new T.Object3D();
-  root.add(joint);
-  joint.add(leaf);
+    shadow = new T.Object3D();
+  shadow.scale.set(1.3, 1, 1.3);
   return (time: number) => {
     const [bx, by, bz, n, flight] = ballAt(time);
     let carrier = -1,
@@ -654,29 +605,19 @@ function match(k: Kit, inside: T.Group) {
         run = Math.atan2(-dx, -dz);
       root.rotation.y = speed > 0.22 ? run : toBall;
       root.scale.setScalar(1.12);
-      parts.forEach((mesh, j) => {
-        const [, , size, hinge, offset, swing] = limbs[j];
-        joint.position.set(hinge[0], hinge[1], hinge[2]);
-        const reach = leap > 0 && j >= 5 && (j - 5) % 4 === 0;
-        joint.rotation.x = reach ? 2.8 : swing * Math.sin(time * (5 + 5 * speed) + p.off) * (0.12 + 0.75 * speed);
-        leaf.position.set(offset[0], offset[1], offset[2]);
-        leaf.scale.set(size[0], size[1], size[2]);
-        root.updateMatrixWorld(true);
-        mesh.setMatrixAt(i, leaf.matrixWorld);
-      });
-      joint.position.set(0, 0.03 - leap, 0);
-      joint.rotation.x = 0;
-      leaf.position.set(0, 0, 0);
-      leaf.scale.set(1.3, 1, 1.3);
-      root.updateMatrixWorld(true);
-      blob.setMatrixAt(i, leaf.matrixWorld);
+      root.updateMatrix();
+      const clip = leap > 0 ? "mark" : speed > 0.16 ? "run" : "stand";
+      players.set(i, root.matrix, clip, clip === "run" ? time * 1.35 + p.off : time * 0.2 + p.off);
+      shadow.position.set(here.x, 0.03, here.z);
+      shadow.updateMatrix();
+      blob.setMatrixAt(i, shadow.matrix);
       if (i === carrier && flight === 0) {
         ball.position.set(here.x - Math.sin(root.rotation.y) * 0.34, 1.28, here.z - Math.cos(root.rotation.y) * 0.34);
       }
     });
     if (flight > 0) ball.position.set(bx, by, bz);
     ball.rotation.set(flight * 34, 0, 0.3);
-    parts.forEach((m) => (m.instanceMatrix.needsUpdate = true));
+    players.done();
     blob.instanceMatrix.needsUpdate = true;
   };
 }

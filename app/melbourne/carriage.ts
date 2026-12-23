@@ -1,6 +1,5 @@
 import * as T from "three";
 import { GLASS, METAL, PAINT, type Kit, pi, randoms } from "./model";
-import { people } from "./people";
 
 // A modern three-section Melbourne tram, modelled from photographs of the
 // E class: 33 m long, five double doors a side and a low, level floor.
@@ -349,7 +348,7 @@ function destination() {
 function interior(k: Kit, car: T.Group, signs: T.Material) {
   const { box, part, line, label } = k,
     middle = wide / 2,
-    sit = people(k, 64);
+    sit = k.crowd.people(64);
   const seats = { vertices: [] as number[], uv: [] as number[] };
   // One double bench: moulded shell, upholstered back and squab, grey plinth.
   function bench(x: number, side: number, f: number, priority: boolean) {
@@ -414,7 +413,7 @@ function interior(k: Kit, car: T.Group, signs: T.Material) {
         if ((n * 3 + side + e * 2) % 4 === 0 || n === 1) {
           const forward = (n + side) % 2 === 0;
           const x = forward ? e * (a + 0.36) : e * (b - 0.26);
-          sit(car, x, 0.03, middle + side * (n % 2 ? 1.27 : 0.86), (forward ? -e : e) * (pi / 2), "sit");
+          sit(car, x, 0.03, middle + side * (n % 2 ? 1.27 : 0.86), (forward ? -e : e) * (pi / 2), n % 3 === 1 ? "read" : "sit", { level: 0 });
         }
       }
   const geo = new T.BufferGeometry();

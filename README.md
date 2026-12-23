@@ -45,7 +45,10 @@ Open `/melbourne` from More projects for an optional five-stop tour. The route i
 - The homepage uses a plain link. Only the tour imports Three.js, after checking for WebGL 2.
 - `app/melbourne/stops.tsx` holds the order, deep links and stories. Project details and URLs come from `app/work.ts`.
 - `scene.ts` runs each ride as one continuous shot: he walks back to the tram, boards, and the district changes inside an underpass while both halves move at the same speed. `plans.ts` holds each stop's light, footpath and view.
-- `carriage.ts`, `flinders.ts`, `southern.ts` and `mcg.ts` were modelled by eye from photographs. No photographs, operator logos or club names are used. `model.ts` batches the geometry by shape and draws brick, stone and paving in a shader.
+- `people.ts` draws everyone but the main character as instances that share poses stored in a texture. `pose.ts` works out walking, running, sitting and cheering, and keeps planted shoes still. `ride.ts` poses the main character afresh each frame.
+- `carriage.ts`, `flinders.ts`, `southern.ts`, `collins.ts`, `parliament.ts` and `mcg.ts` were modelled by eye from photographs. No photographs, operator logos or club names are used. `model.ts` batches the geometry by shape and draws brick, stone and paving in a shader.
 - One tram serves every stop, so the one he leaves is the one he boards. The next stop is built while the current one is being read.
+- Bodies, clothes, hair and skin come from [MakeHuman](https://static.makehumancommunity.org/) assets released under CC0, by Data Collection AB, Joel Palmius, Jonas Hauquier and community contributors. `public/melbourne/people.bin` holds the fitted, simplified meshes and is about 1.5 MB. Only the live tour downloads it.
+- People keep moving at every stop. A button on each ticket pauses them.
 - With reduced motion, the map and ticket open each stop directly. Without WebGL the tickets still work. Without JavaScript all five stories are on one page.
 - `npx playwright test tests/melbourne.spec.ts` runs the tour checks after a production build. CI uses software rendering. Check frame pacing, heat and readability on physical phones separately.

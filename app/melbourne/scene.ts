@@ -5,8 +5,11 @@ import { vehicle } from "./carriage";
 import { passenger } from "./ride";
 import { plans } from "./plans";
 import { skies } from "./sky";
+import type { Cast } from "./people";
 
-const { PI, min, max, abs } = Math;
+export { loadCast } from "./people";
+
+const { PI, min, max, abs, sin, cos, atan2, hypot } = Math;
 const clamp = (x: number) => max(0, min(1, x));
 const ease = (x: number) => x * x * (3 - 2 * x);
 const between = (a: number, b: number, t: number) => clamp((t - a) / (b - a));
@@ -78,19 +81,19 @@ const legs = plans.map((plan) => {
     at(-1.7, 1.66, 22.56),
     inTram.eye,
   ]);
-  const doors = slowing + 0.15;
-  const walk = travel(away.length, plan.speed, doors + 0.75);
-  const follow = travel(camAway.length, camAway.length / (walk.end - walk.start - 0.3), walk.start + 1.1);
-  const end = follow.end + 1.1;
+  const doors = slowing + 0.05;
+  const walk = travel(away.length, plan.speed, doors + 0.35);
+  const follow = travel(camAway.length, camAway.length / (walk.end - walk.start - 0.35), walk.start + 0.55);
+  const end = follow.end + 0.3;
   // Departure is measured backwards from the change of district at zero.
   const shut = -gathering - 1.05;
   // The camera lets him pass, then trails at his own pace, so it can never
   // overtake him. It clears the doorway just before the doors close.
-  const wait = (last.distanceTo(at(ex, 0, ez)) + 2.3) / plan.speed + 0.25;
+  const wait = (last.distanceTo(at(ex, 0, ez)) + 2.3) / plan.speed + 0.1;
   const follows = travel(camBack.length, plan.speed, 0).end;
   const board = travel(back.length, plan.speed, shut - 0.2 + 3.2 / plan.speed - follows - wait);
   const trail = travel(camBack.length, plan.speed, board.start + wait);
-  return { plan, eye, last, away, back, camAway, camBack, doors, walk, follow, end, shut, board, trail, leave: board.start - 1.15 };
+  return { plan, eye, last, away, back, camAway, camBack, doors, walk, follow, end, shut, board, trail, leave: board.start - 0.4 };
 });
 export const duration = (index: number) => legs[index].end;
 export const boarding = (index: number) => -legs[index - 1].leave;
@@ -101,11 +104,11 @@ export const cues = {
   doors: legs[0].doors,
 };
 // Seconds after which the match, if any, should be playing.
-export const kickOff = legs[3].walk.start + 2;
+export const kickOff = legs[3].walk.start + 1;
 
 const heading = (d: T.Vector3) => Math.atan2(-d.x, -d.z);
 
-export function createScene(canvas: HTMLCanvasElement) {
+export function createScene(canvas: HTMLCanvasElement, cast: Cast) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
@@ -114,7 +117,7 @@ export function createScene(canvas: HTMLCanvasElement) {
   renderer.toneMappingExposure = 0.92;
   const world = new T.Scene(),
     cam = new T.PerspectiveCamera(60, 1, 0.05, 420);
-  const kit = model(),
+  const kit = model(cast),
     painter = skies(renderer);
   const fill = new T.HemisphereLight(),
     sun = new T.DirectionalLight();
@@ -133,7 +136,8 @@ export function createScene(canvas: HTMLCanvasElement) {
   const places = new Map<number, Place>();
   let current = -1,
     mobile = false,
-    ratio = 1;
+    ratio = 1,
+    frames = 0;
 
   function prepare(i: number) {
     const known = places.get(i);
@@ -206,7 +210,8 @@ export function createScene(canvas: HTMLCanvasElement) {
   const target = at(0, 0, 0),
     spot = at(0, 0, 0),
     way = at(0, 0, 0);
-  function draw(destination: number, name: string, t: number, look = 0, matchTime = 0) {
+  function draw(destination: number, name: string, t: number, look = 0, matchTime = 0, life = t + matchTime) {
+    cast.clock.value = life + 60;
     const leaving = t < 0,
       i = leaving ? destination - 1 : destination;
     show(i);
@@ -235,27 +240,26 @@ export function createScene(canvas: HTMLCanvasElement) {
     path.curve.getPointAt(u, spot);
     path.curve.getTangentAt(u, way);
     let yaw = heading(way);
-    const nearView = leaving ? distance : path.length - distance;
-    const jog = plan.jog * min(blend(2.5, 5, path.length - nearView), blend(0.4, 2.6, nearView));
+    const run = blend(2, 3, plan.speed);
     if (leaving) {
       if (yaw > 0.4) yaw -= 2 * PI;
       const facing = heading(at(...plan.view.look).sub(leg.last)) * 0.35;
-      yaw = facing + (yaw - facing) * blend(leg.leave, leg.board.start + 0.12, t);
+      yaw = facing + (yaw - facing) * blend(leg.leave, leg.board.start + 0.2, t);
       yaw += (-PI / 2 - yaw) * blend(leg.board.end - 0.35, leg.board.end + 0.25, t);
     } else {
       if (yaw < -PI / 2) yaw += 2 * PI;
       const facing = heading(at(...plan.view.look).sub(leg.last)) * 0.35;
       yaw = -PI / 2 + (yaw + PI / 2) * blend(leg.doors + 0.1, leg.walk.start + 0.25, t);
-      yaw += (facing - yaw) * blend(leg.walk.end - 0.5, leg.walk.end + 0.5, t);
+      yaw += (facing - yaw) * blend(leg.walk.end - 0.4, leg.walk.end + 0.35, t);
     }
-    const settled = leaving ? 1 - blend(leg.leave, leg.leave + 0.8, t) : blend(leg.walk.end - 0.4, leg.end - 0.2, t);
-    const step = 0.72 + 0.5 * plan.jog * (plan.speed > 3 ? 1 : 0);
+    const settled = leaving ? 1 - blend(leg.leave, leg.leave + 0.5, t) : blend(leg.walk.end - 0.4, leg.end - 0.2, t);
+    const step = run ? 0.25 + 0.29 * plan.speed : 0.72;
     const holding = leaving ? blend(leg.board.end + 0.1, leg.board.end + 0.75, t) : 1 - blend(leg.doors - 0.4, leg.doors + 0.2, t);
-    const actor = rider({
+    const actor = rider.move({
       phase: distance / step,
       step,
       pace: move.pace(t),
-      jog,
+      run,
       gaze: settled * plan.gaze,
       time: leaving ? t + 40 : t,
       hold: holding,
@@ -271,31 +275,37 @@ export function createScene(canvas: HTMLCanvasElement) {
     rails.curve.getPointAt(c, cam.position);
     cam.position.x += x;
     cam.position.y += rock * 0.5;
-    const bobbing = dolly.pace(t) * (0.012 + 0.022 * jog);
+    const bobbing = dolly.pace(t) * (0.012 + 0.016 * run);
     cam.position.y += bobbing * Math.sin((distance / step) * PI * 2);
-    const viewing = leaving ? 1 - blend(leg.leave + 0.1, leg.board.start + 0.9, t) : blend(leg.follow.end - 1.9, leg.end, t);
-    const riding = leaving ? blend(leg.trail.end - 1.6, leg.trail.end, t) : 1 - blend(leg.walk.start - 0.5, leg.walk.start + 0.9, t);
+    const viewing = leaving ? 1 - blend(leg.leave - 0.1, leg.board.start + 1.35, t) : blend(leg.follow.end - 1.5, leg.end, t);
+    const riding = leaving ? blend(leg.trail.end - 1.4, leg.trail.end + 0.1, t) : 1 - blend(leg.walk.start - 0.5, leg.walk.start + 0.9, t);
     cam.position.x += viewing * look * (mobile ? 0.7 : 1.4);
     cam.position.x += viewing * narrow;
     cam.position.z += viewing * narrow * 0.9;
-    const aim = (p: T.Vector3) => p.clone().sub(cam.position).normalize();
+    // Aim by heading and height, so half turns swing evenly past his side.
+    const aim = (p: T.Vector3) => {
+      const d = p.clone().sub(cam.position),
+        side = atan2(d.x, -d.z);
+      return new T.Vector2(side < -PI / 2 ? side + 2 * PI : side, atan2(d.y, hypot(d.x, d.z)));
+    };
     target.set(spot.x + x, 1.24, spot.z);
     const lead = at(target.x, 1.3, target.z);
-    if (!leaving) lead.z -= 2.4 * blend(0.2, 0.6, u);
+    // Look ahead of him, so the camera pans gently as he runs past it.
+    if (leaving) lead.z = max(lead.z, min(21.6, lead.z + 5 * (1 - blend(0.55, 0.9, u))));
+    else lead.z -= 2.4 * blend(0.2, 0.6, u);
     const view = at(...plan.view.look);
     view.x += look * (mobile ? 4 : 9);
     view.y += narrow * 1.2;
-    const gazeAt = aim(lead)
+    const facing = aim(lead)
       .lerp(aim(at(inTram.look.x + x, inTram.look.y, inTram.look.z)), riding)
-      .normalize()
-      .lerp(aim(view), viewing)
-      .add(cam.position);
+      .lerp(aim(view), viewing);
+    way.set(sin(facing.x) * cos(facing.y), sin(facing.y), -cos(facing.x) * cos(facing.y));
     cam.up.set(rock * 0.25, 1, 0);
-    cam.lookAt(gazeAt);
+    cam.lookAt(way.add(cam.position));
     cam.fov = 63 + (plan.view.fov - 63) * viewing + narrow * 14;
 
-    const run = leaving ? 1 - blend(0.1, 0.75, u) : blend(0.25, 0.7, u);
-    place.game?.(matchTime, run);
+    const inside = leaving ? 1 - blend(0.1, 0.75, u) : blend(0.25, 0.7, u);
+    place.game?.(matchTime, inside);
     cabin.position.set(x + 0.6, 2.2, 22.6);
     // Inside the underpass only the cabin lights remain, so the light outside
     // can change from one time of day to the next unseen.
@@ -310,7 +320,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     fill.intensity = f.power + (0.7 - f.power) * under;
     world.environmentIntensity = (i === 4 ? 0.7 : 0.62) * (1 - 0.94 * under);
     cabin.intensity = (i === 4 ? 5 : 3.2) + 3 * under;
-    if (moving || move.pace(t) > 0) renderer.shadowMap.needsUpdate = true;
+    if (moving || move.pace(t) > 0 || ++frames % (mobile ? 4 : 2) === 0) renderer.shadowMap.needsUpdate = true;
     // Leave room for the ticket on wide screens.
     const offset = mobile || ratio < 1.14 ? 0 : min(0.13, 0.165 / ratio);
     const w = canvas.clientWidth || 1,
@@ -324,6 +334,8 @@ export function createScene(canvas: HTMLCanvasElement) {
       place.sky.dispose();
     }
     places.clear();
+    rider.dispose();
+    cast.dispose();
     tram.group.traverse(kit.wipe);
     kit.dispose();
     painter.dispose();

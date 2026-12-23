@@ -1,4 +1,5 @@
 import * as T from "three";
+import { type Cast, crowds } from "./people";
 
 // Unit-sized parts share geometry. Static scenery is batched once per stop.
 export type Kind =
@@ -12,14 +13,12 @@ export type Kind =
   | "arch"
   | "wedge"
   | "pill"
-  | "torso"
   | "loop"
   | "bead"
   | "stub"
   | "rod"
-  | "vest"
-  | "hoop";
-const profile = (points: number[][]) => points.map(([x, y]) => new T.Vector2(x, y));
+  | "hoop"
+  | "leaves";
 export const pi = Math.PI;
 // A surface finish travels in the byte above a part's colour: BRICK | 0x984127.
 export const BRICK = 1 << 24,
@@ -128,7 +127,34 @@ export function randoms(seed: number) {
     return seed / 4294967296;
   };
 }
-export function model() {
+// A ball of small leaves whose shading follows the ball, not each leaf.
+function foliage() {
+  const position: number[] = [],
+    normal: number[] = [],
+    uv: number[] = [],
+    rng = randoms(9);
+  const v = new T.Vector3(),
+    out = new T.Vector3(),
+    spin = new T.Euler();
+  for (let i = 0; i < 46; i++) {
+    out.set(rng() - 0.5, rng() - 0.5, rng() - 0.5).normalize();
+    const far = 0.22 + 0.3 * Math.cbrt(rng());
+    spin.set(rng() * 6, rng() * 6, rng() * 6);
+    const leaf = [[-0.1, 0], [0, -0.055], [0.12, 0], [0, 0.055]].map(([x, y]) => v.set(x, y, 0).applyEuler(spin).addScaledVector(out, far).toArray());
+    for (const j of [0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0]) {
+      position.push(...leaf[j]);
+      normal.push(out.x, out.y + 0.25, out.z);
+      uv.push(0, 0);
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(position, 3));
+  g.setAttribute("normal", new T.Float32BufferAttribute(normal, 3));
+  g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+  return g;
+}
+export function model(cast: Cast) {
+  const crowd = crowds(cast);
   const geometries = {
     box: new T.BoxGeometry(),
     column: new T.CylinderGeometry(0.5, 0.5, 1, 16),
@@ -140,35 +166,11 @@ export function model() {
     arch: new T.TorusGeometry(0.47, 0.03, 6, 30, pi),
     wedge: new T.CylinderGeometry(0.5, 0.5, 1, 3),
     pill: new T.CapsuleGeometry(0.5, 1, 6, 14).scale(1, 0.5, 1),
-    // A jacket from hem to collar, and the soft strap on a tram handle.
-    torso: new T.LatheGeometry(
-      profile([
-        [0, -0.5],
-        [0.4, -0.5],
-        [0.425, -0.42],
-        [0.4, -0.2],
-        [0.44, 0.06],
-        [0.5, 0.25],
-        [0.46, 0.38],
-        [0.3, 0.46],
-        [0.17, 0.5],
-        [0, 0.5],
-      ]),
-      24,
-    ),
+    // The soft strap on a tram handle.
     loop: new T.TorusGeometry(0.42, 0.075, 8, 22),
     // Low-detail forms for crowds and distant fittings.
     bead: new T.SphereGeometry(0.5, 8, 6),
-    vest: new T.LatheGeometry(
-      profile([
-        [0.4, -0.5],
-        [0.4, -0.15],
-        [0.5, 0.25],
-        [0.3, 0.45],
-        [0, 0.5],
-      ]),
-      10,
-    ),
+    leaves: foliage(),
     hoop: new T.TorusGeometry(0.42, 0.075, 5, 12),
     stub: new T.CylinderGeometry(0.42, 0.5, 1, 8),
     rod: new T.CylinderGeometry(0.5, 0.5, 1, 8, 1, true),
@@ -293,7 +295,7 @@ export function model() {
     if (mesh instanceof T.InstancedMesh) {
       // Leave the shared unit shape on the GPU and release this batch's finish.
       mesh.geometry.index = null;
-      for (const name of ["position", "normal", "uv"]) mesh.geometry.deleteAttribute(name);
+      for (const name of ["position", "normal", "uv", "bones", "weights", "dye"]) mesh.geometry.deleteAttribute(name);
       mesh.geometry.dispose();
       mesh.dispose();
     }
@@ -327,6 +329,7 @@ export function model() {
           p.add(mesh);
         }
     buffers.clear();
+    crowd.bake();
   }
   function clear(root: T.Object3D) {
     root.traverse(wipe);
@@ -339,6 +342,6 @@ export function model() {
     board.dispose();
     Object.values(geometries).forEach((g) => g.dispose());
   }
-  return { geometries, solid, surface, shape, box, part, group, line, label, wipe, bake, clear, dispose };
+  return { crowd, geometries, solid, surface, shape, box, part, group, line, label, wipe, bake, clear, dispose };
 }
 export type Kit = ReturnType<typeof model>;

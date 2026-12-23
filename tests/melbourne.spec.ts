@@ -69,6 +69,9 @@ test.describe("Melbourne by rail", () => {
     await expect(app).toHaveAttribute("data-mode", "stop", { timeout: 90000 });
     await expect(page.locator("h1")).toHaveText("Alan Huang");
     await capture(page, "intro");
+    // People keep walking at a stop until the visitor pauses them.
+    await page.getByRole("button", { name: "Pause street" }).click();
+    await expect(page.getByRole("button", { name: "Resume street" })).toBeVisible();
     await page.getByRole("button", { name: "Ride to Southern Cross" }).click();
     await expect(page.locator(".vista")).toHaveClass(/flinders/);
     await expect(page.locator(".vista")).toHaveClass(/southern-cross/, { timeout: 90000 });
