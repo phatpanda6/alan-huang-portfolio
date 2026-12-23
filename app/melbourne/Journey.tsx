@@ -182,7 +182,9 @@ export function Journey() {
     const engine = scene.current;
     if (!live || !engine) return;
     let frame = 0,
-      previous = performance.now();
+      previous = performance.now(),
+      cost = 0,
+      drawn = false;
     const { draw, cues } = engine;
     const passed = (moment: number, t: number) => t < moment && elapsed.current >= moment;
     const duration = engine.duration(index);
@@ -201,10 +203,15 @@ export function Journey() {
       // The scene is gone once the browser drops its graphics context.
       if (scene.current !== engine) return;
       const t = elapsed.current;
-      const dt = Math.max(0, Math.min(0.25, (now - previous) / 1000));
+      const dt = Math.max(0, Math.min(0.5, (now - previous) / 1000));
       if (!riding) {
-        if (dt >= 1 / 30) {
+        // The first frame after a drawing arrives once that drawing is done.
+        // Rest for twice as long, so a slow machine stays responsive.
+        if (drawn) cost = now - previous;
+        drawn = false;
+        if (now - previous >= Math.max(1000 / 30, cost < 50 ? 0 : cost * 3)) {
           previous = now;
+          drawn = true;
           life.current += dt;
           if (index === 3) gameTime.current += dt;
           render();
